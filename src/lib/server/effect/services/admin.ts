@@ -1,6 +1,7 @@
 import { summarizeSessions } from "#lib/admin-user.js";
 import { PlaceholderName } from "#lib/constants.js";
 import { parseCharacter } from "#lib/entities.js";
+import { APP_LOGS_PAGE_SIZE } from "#lib/pagination.js";
 import type { AppLogId, UserId } from "#lib/schemas.js";
 import { characterIncludes } from "#lib/server/db/includes.js";
 import { DBService, runQuery, type Filter, type Transaction, type TRSchema } from "#lib/server/db/index.js";
@@ -9,7 +10,7 @@ import { appLogs, type InsertAppLog } from "#lib/server/db/schema.js";
 import { logErrors, type ErrorParams } from "#lib/server/effect/errors.js";
 import { DrizzleSearchParser } from "@sillvva/search/drizzle";
 import { isDefined, isTupleOf, sorter } from "@sillvva/utils";
-import { EmptyFilter, eq, sql } from "drizzle-orm";
+import { count, EmptyFilter, eq, relationsFilterToSQL, SQL, sql, type AnyTableFilter } from "drizzle-orm";
 import { Context, Data, DateTime, Effect, Layer } from "effect";
 
 export class UserNotFoundError extends Data.TaggedError("UserNotFoundError")<ErrorParams> {
@@ -205,20 +206,50 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 					(effect, userId, sessionId) => logErrors(effect, "AdminService.get.userSession", { userId, sessionId })
 				),
 				logs: Effect.fn("AdminService.get.logs")(
-					function* (search: string = "") {
+					function* (search: string = "", options: { page?: number; pageSize?: number } = {}) {
+						const pageSize = Math.max(1, Math.min(100, Math.floor(options.pageSize ?? APP_LOGS_PAGE_SIZE)));
+						const requestedPage = Math.max(1, Math.floor(options.page ?? 1));
 						const { where, orderBy, metadata } = search.trim() ? logSearch.parse(search.trim()) : {};
+						const whereFilter = where ?? EmptyFilter;
+						const builtWhere = relationsFilterToSQL(
+							appLogs,
+							whereFilter === EmptyFilter ? EmptyFilter : (whereFilter as AnyTableFilter)
+						);
+						const whereSql = builtWhere.sql ? new SQL(builtWhere.sql) : undefined;
 
-						return yield* runQuery(
+						const countRows = yield* runQuery(db.select({ total: count() }).from(appLogs).where(whereSql));
+						const total = countRows[0]?.total ?? 0;
+						const totalPages = Math.max(1, Math.ceil(total / pageSize));
+						const page = Math.min(requestedPage, totalPages);
+
+						if (total === 0) {
+							return {
+								logs: [],
+								metadata,
+								pagination: { page, pageSize, total, totalPages }
+							};
+						}
+
+						const logs = yield* runQuery(
 							db.query.appLogs.findMany({
-								where: where ?? EmptyFilter,
+								where: whereFilter,
 								orderBy: {
 									...orderBy,
-									timestamp: "desc"
-								}
+									timestamp: "desc",
+									id: "desc"
+								},
+								limit: pageSize,
+								offset: (page - 1) * pageSize
 							})
-						).pipe(Effect.map((logs) => ({ logs, metadata })));
+						);
+
+						return {
+							logs,
+							metadata,
+							pagination: { page, pageSize, total, totalPages }
+						};
 					},
-					(effect, search) => logErrors(effect, "AdminService.get.logs", { search })
+					(effect, search, options) => logErrors(effect, "AdminService.get.logs", { search, ...options })
 				)
 			},
 

@@ -1,29 +1,54 @@
 <script lang="ts">
-	import { goto } from "$app/navigation";
 	import Debug from "#lib/components/debug.svelte";
 	import Head from "#lib/components/head.svelte";
 	import LoadingPanel from "#lib/components/loading-panel.svelte";
 	import NavMenu from "#lib/components/nav-menu.svelte";
 	import { successToast } from "#lib/factories.svelte.js";
+	import { getItemRange, getPaginationRange } from "#lib/pagination.js";
 	import * as API from "#lib/remote/index.js";
 	import { getRelativeTime, parseEffectResult } from "#lib/util.js";
+	import { goto } from "$app/navigation";
 	import { debounce } from "@sillvva/utils";
 	import { queryParameters, ssp } from "sveltekit-search-params";
 
 	const params = queryParameters(
 		{
-			s: ssp.string()
+			s: ssp.string(),
+			p: ssp.number()
 		},
 		{
 			showDefaults: false
 		}
 	);
 
+	const searchQuery = $derived(params.s ?? "");
+	const currentPage = $derived(params.p !== null && Number.isFinite(params.p) && params.p >= 1 ? Math.floor(params.p) : 1);
+	const logsQueryArgs = $derived({ search: searchQuery, page: currentPage });
+	const logsQuery = $derived(API.admin.queries.getAppLogs(logsQueryArgs));
+
+	$effect(() => {
+		const serverPage = logsQuery.current?.pagination.page;
+		if (!logsQuery.loading && serverPage !== undefined && serverPage !== currentPage) {
+			params.p = serverPage > 1 ? serverPage : null;
+			void API.admin.queries.getAppLogs({ search: searchQuery, page: serverPage }).refresh();
+		}
+	});
+
 	let debouncing = $state(false);
 	const debouncedSearch = debounce((query: string) => {
-		params.s = query.trim() || null;
+		const nextSearch = query.trim() || null;
+		if (params.s !== nextSearch) {
+			params.s = nextSearch;
+			params.p = null;
+		}
 		debouncing = false;
 	}, 400);
+
+	function goToPage(page: number) {
+		if (page === currentPage) return;
+		params.p = page > 1 ? page : null;
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	}
 
 	const formatter = new Intl.DateTimeFormat(navigator.language, {
 		dateStyle: "full",
@@ -59,35 +84,47 @@
 
 <svelte:boundary>
 	{const baseSearch = $derived(await API.admin.queries.getBaseSearch())}
-	{const logsQuery = $derived(API.admin.queries.getAppLogs(params.s ?? ""))}
 
 	<section class="flex flex-col gap-1">
-		<div class="flex w-full gap-2 sm:max-w-md md:max-w-md">
-			<search class="flex flex-1">
-				<div class="join flex flex-1 items-center rounded-lg focus-within:outline-2 focus-within:outline-primary">
-					<input
-						type="text"
-						id="log-search"
-						value={params.s ?? ""}
-						oninput={(e) => {
-							debouncing = true;
-							debouncedSearch.call(e.currentTarget.value);
-						}}
-						class="input join-item flex-1 max-sm:rounded-r-lg sm:input-sm"
-						aria-label="Search"
-						placeholder={baseSearch.query ?? ""}
-					/>
-					<div class="tooltip max-sm:hidden" data-tip="Syntax Reference">
-						<button
-							class="btn join-item border border-base-content/20 sm:btn-sm"
-							aria-label="Syntax Reference"
-							onclick={openSyntaxReference}
-						>
-							<span class="iconify size-6 mdi--help-circle sm:size-4"></span>
-						</button>
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class="flex w-full gap-2 sm:max-w-md md:max-w-md">
+				<search class="flex flex-1">
+					<div class="join flex flex-1 items-center rounded-lg focus-within:outline-2 focus-within:outline-primary">
+						<input
+							type="text"
+							id="log-search"
+							value={params.s ?? ""}
+							oninput={(e) => {
+								debouncing = true;
+								debouncedSearch.call(e.currentTarget.value);
+							}}
+							class="input join-item flex-1 max-sm:rounded-r-lg sm:input-sm"
+							aria-label="Search"
+							placeholder={baseSearch.query ?? ""}
+						/>
+						<div class="tooltip max-sm:hidden" data-tip="Syntax Reference">
+							<button
+								class="btn join-item border border-base-content/20 sm:btn-sm"
+								aria-label="Syntax Reference"
+								onclick={openSyntaxReference}
+							>
+								<span class="iconify size-6 mdi--help-circle sm:size-4"></span>
+							</button>
+						</div>
 					</div>
-				</div>
-			</search>
+				</search>
+			</div>
+			{#if logsQuery.current && !logsQuery.loading && !debouncing}
+				{@const { page, pageSize, total } = logsQuery.current.pagination}
+				{@const range = getItemRange(page, pageSize, total)}
+				<span class="badge bg-base-300 badge-lg text-base-content" data-testid="logs-count">
+					{#if total > 0}
+						Showing {range.start}–{range.end} of {total} {total === 1 ? "log" : "logs"}
+					{:else}
+						0 logs
+					{/if}
+				</span>
+			{/if}
 		</div>
 		{#if logsQuery.current?.metadata?.hasErrors}
 			{#each logsQuery.current.metadata.errors as error, i (i)}
@@ -106,6 +143,7 @@
 	{#if logsQuery.loading || !logsQuery.current || debouncing}
 		<LoadingPanel />
 	{:else if logsQuery.current.logs.length}
+		{@const pagination = logsQuery.current.pagination}
 		<section class="overflow-x-auto rounded-lg">
 			<table class="table w-full bg-base-200 leading-5 max-sm:border-separate max-sm:border-spacing-y-2">
 				<thead class="max-sm:hidden">
@@ -136,10 +174,20 @@
 								aria-label="Delete log"
 								onclick={async () => {
 									const result = await API.admin.actions.deleteAppLog(log.id).updates(
-										API.admin.queries.getAppLogs(params.s ?? "").withOverride((data) => ({
-											...data,
-											logs: data.logs.filter((l) => l.id !== log.id)
-										}))
+										API.admin.queries.getAppLogs(logsQueryArgs).withOverride((data) => {
+											const logs = data.logs.filter((l) => l.id !== log.id);
+											const total = Math.max(0, data.pagination.total - 1);
+											const totalPages = Math.max(1, Math.ceil(total / data.pagination.pageSize));
+											return {
+												...data,
+												logs,
+												pagination: {
+													...data.pagination,
+													total,
+													totalPages
+												}
+											};
+										})
 									);
 									const parsed = await parseEffectResult(result);
 									if (parsed) successToast("Log deleted");
@@ -161,7 +209,12 @@
 							<td>
 								<div class="flex flex-col gap-1">
 									<div>
-										<span class="sm:hidden">[{log.level}]</span>
+										<span
+											class="data-[level=debug]:text-neutral data-[level=error]:text-error data-[level=info]:text-info data-[level=warn]:text-warning sm:hidden"
+											data-level={log.level.toLowerCase()}
+										>
+											[{log.level}]
+										</span>
 										{log.message}
 									</div>
 									<div class="flex items-center justify-between">
@@ -182,7 +235,12 @@
 									</div>
 								</div>
 							</td>
-							<td class="text-center max-sm:hidden">{log.level}</td>
+							<td
+								class="text-center data-[level=debug]:text-neutral data-[level=error]:text-error data-[level=info]:text-info data-[level=warn]:text-warning max-sm:hidden"
+								data-level={log.level.toLowerCase()}
+							>
+								{log.level}
+							</td>
 							<td class="whitespace-nowrap max-sm:hidden sm:group-data-[details=true]:hidden">
 								<span class="sm:tooltip" data-tip={formatter.format(log.timestamp)}>{getRelativeTime(log.timestamp)}</span>
 							</td>
@@ -212,6 +270,45 @@
 				{/each}
 			</table>
 		</section>
+		{#if pagination.totalPages > 1}
+			<nav class="mt-2 flex items-center justify-center" aria-label="Pagination">
+				<div class="join">
+					<button
+						type="button"
+						class="btn join-item btn-sm"
+						aria-label="Previous page"
+						disabled={pagination.page <= 1}
+						onclick={() => goToPage(pagination.page - 1)}
+					>
+						<span class="iconify size-4 mdi--chevron-left"></span>
+					</button>
+					{#each getPaginationRange(pagination.page, pagination.totalPages) as item, i (typeof item === "number" ? item : `ellipsis-${i}`)}
+						{#if item === "ellipsis"}
+							<span class="btn btn-disabled join-item btn-sm" aria-hidden="true">…</span>
+						{:else}
+							<button
+								type="button"
+								class={["btn join-item btn-sm", item === pagination.page && "btn-primary"]}
+								aria-label="Page {item}"
+								aria-current={item === pagination.page ? "page" : undefined}
+								onclick={() => goToPage(item)}
+							>
+								{item}
+							</button>
+						{/if}
+					{/each}
+					<button
+						type="button"
+						class="btn join-item btn-sm"
+						aria-label="Next page"
+						disabled={pagination.page >= pagination.totalPages}
+						onclick={() => goToPage(pagination.page + 1)}
+					>
+						<span class="iconify size-4 mdi--chevron-right"></span>
+					</button>
+				</div>
+			</nav>
+		{/if}
 	{:else}
 		<section class="flex h-40 flex-col items-center justify-center rounded-lg bg-base-200">
 			<div class="text-lg text-base-content/60">No logs found</div>

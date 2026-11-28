@@ -108,7 +108,7 @@ jobs:
           DISCORD_CLIENT_ID: local-e2e
           DISCORD_CLIENT_SECRET: local-e2e
           DISABLE_SIGNUPS: "false"
-          LOG_LEVEL: error
+          LOG_LEVEL: none
           R2_BUCKET: e2e
           R2_ENDPOINT: http://127.0.0.1:9000
           R2_PUBLIC_URL: http://127.0.0.1:9000/e2e

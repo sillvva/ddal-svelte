@@ -66,9 +66,9 @@ const preloadTheme: Handle = async ({ event, resolve }) => {
 
 export const handle = sequence(runtime, authHandler, info, preloadTheme);
 
-function report(message: string, extra: Record<string, unknown>) {
+function report(message: string, extra: Record<string, unknown>, level: "error" | "debug" = "error") {
 	try {
-		Effect.runFork(AppLog.error(message, extra));
+		Effect.runFork(AppLog[level](message, extra));
 	} catch {
 		// handleError must not throw. A logging failure would replace the real response with a generic 500.
 	}
@@ -87,13 +87,17 @@ export const handleError: HandleServerError = (input) => {
 
 	// Validation failures stay a generic 400. Issues are logged and not returned to the client.
 	if (kind === "validation") {
-		report(error.message, {
-			error,
-			url: event.url.href,
-			status: error.status,
-			kind,
-			issues: input.issues
-		});
+		report(
+			error.message,
+			{
+				error,
+				url: event.url.href,
+				status: error.status,
+				kind,
+				issues: input.issues
+			},
+			"debug"
+		);
 		return;
 	}
 

@@ -42,7 +42,8 @@ export default defineConfig({
 				timeout: 120_000,
 				// `op run` injects DATABASE_URL, PUBLIC_URL, and the R2 variables into this process.
 				// The dev server must receive that same environment. CI exports the variables before `pnpm test:e2e`.
-				env: inheritedEnv()
+				// Disable AppLog by default during e2e; tests that exercise logging opt in per-session via `x-e2e-log-level`.
+				env: { ...inheritedEnv(), LOG_LEVEL: "none" }
 			}
 });
 

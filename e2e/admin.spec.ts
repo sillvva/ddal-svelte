@@ -391,6 +391,46 @@ test("admin logs: searching, toggling details, and deleting app logs", async ({ 
 	}
 });
 
+test("admin logs: pagination navigates pages, resets on search, and clamps after deleting the last row on a page", async ({
+	users
+}) => {
+	const admin = await users.signUp({ label: "logspagadmin", role: "admin" });
+	const label = `e2e-admin-log-page-${uniqueStamp()}`;
+	const ages = Array.from({ length: 26 }, (_, i) => i * 1000);
+	await insertAppLogs(label, ages);
+
+	try {
+		const { page } = admin;
+		await page.goto("/admin/logs");
+
+		await page.locator("#log-search").fill(`label:"${label}"`);
+		await expect(page.getByTestId("logs-count")).toHaveText("Showing 1–25 of 26 logs");
+		await expect(page.locator("tbody")).toHaveCount(25);
+
+		const pagination = page.getByRole("navigation", { name: "Pagination" });
+		await expect(pagination).toBeVisible();
+		await expect(pagination.getByRole("button", { name: "Previous page" })).toBeDisabled();
+		await expect(pagination.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
+
+		await pagination.getByRole("button", { name: "Page 2" }).click();
+		await expect.poll(() => new URL(page.url()).searchParams.get("p")).toBe("2");
+		await expect(page.getByTestId("logs-count")).toHaveText("Showing 26–26 of 26 logs");
+		await expect(page.locator("tbody")).toHaveCount(1);
+		await expect(pagination.getByRole("button", { name: "Next page" })).toBeDisabled();
+
+		await test.step("deleting the sole row on page 2 clamps back to page 1", async () => {
+			await page.locator("tbody").getByRole("button", { name: "Delete log", exact: true }).filter({ visible: true }).click();
+			await expect(toast(page, "Log deleted")).toBeVisible();
+			await expect(page.getByTestId("logs-count")).toHaveText("Showing 1–25 of 25 logs");
+			await expect(page.locator("tbody")).toHaveCount(25);
+			await expect(pagination).toHaveCount(0);
+			await expect.poll(() => new URL(page.url()).searchParams.get("p")).toBeNull();
+		});
+	} finally {
+		await deleteAppLogs(label);
+	}
+});
+
 test("admin user detail: profile, session revocation, and deleting a user", async ({ users }) => {
 	const admin = await users.signUp({ label: "detailadmin", role: "admin" });
 	const otherAdmin = await users.signUp({ label: "detailadminb", role: "admin" });

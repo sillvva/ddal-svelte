@@ -82,8 +82,30 @@ function annotate(extra: Record<PropertyKey, unknown> = {}) {
 	} satisfies Annotations);
 }
 
+export const E2E_LOG_LEVEL_HEADER = "x-e2e-log-level";
+
+const HEADER_LOG_LEVELS = {
+	none: "None",
+	debug: "Debug",
+	info: "Info",
+	error: "Error"
+} as const satisfies Record<string, LogLevel.LogLevel>;
+
+function isHeaderLogLevel(value: string): value is keyof typeof HEADER_LOG_LEVELS {
+	return value in HEADER_LOG_LEVELS;
+}
+
+export function resolveLogLevel(): LogLevel.LogLevel {
+	if (!dev) return LOG_LEVEL;
+	const header = getRequestEvent().request.headers.get(E2E_LOG_LEVEL_HEADER)?.trim().toLowerCase();
+	if (header && isHeaderLogLevel(header)) {
+		return HEADER_LOG_LEVELS[header];
+	}
+	return LOG_LEVEL;
+}
+
 function withLogLevel<A, E, R>(effect: Effect.Effect<A, E, R>) {
-	return effect.pipe(Effect.provideService(References.MinimumLogLevel, LOG_LEVEL));
+	return effect.pipe(Effect.provideService(References.MinimumLogLevel, resolveLogLevel()));
 }
 
 export const AppLog = {

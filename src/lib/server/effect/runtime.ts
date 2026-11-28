@@ -1,7 +1,15 @@
 import { getTrace, isRedirectFailure, type NumericRange } from "#lib/util.js";
 import { getRequestEvent } from "$app/server";
 import { isFunction, omit } from "@sillvva/utils";
-import { error, isHttpError, isRedirect, redirect } from "@sveltejs/kit";
+import type { StandardSchemaV1 } from "@standard-schema/spec";
+import {
+	error,
+	isHttpError,
+	isValidationError as isKitValidationError,
+	isRedirect,
+	redirect,
+	type ValidationError
+} from "@sveltejs/kit";
 import { Cause, Effect, Exit, Layer, ManagedRuntime } from "effect";
 import { DBService } from "../db";
 import { isRedirectStatus, isTaggedError, isUserError, type ErrorClass } from "./errors";
@@ -183,6 +191,54 @@ export async function runSafe<
 // handleCause
 // -------------------------------------------------------------------------------------------------
 
+function isStandardIssueArray(value: unknown): value is readonly StandardSchemaV1.Issue[] {
+	return Array.isArray(value) && value.every((item) => typeof item === "object" && item !== null && "message" in item);
+}
+
+function extractIssuesInput(issues: readonly StandardSchemaV1.Issue[]): { found: true; input: unknown } | { found: false } {
+	for (const issue of issues) {
+		const firstSegment = issue.path?.[0];
+		if (typeof firstSegment === "object" && firstSegment !== null && "input" in firstSegment) {
+			return { found: true, input: firstSegment.input };
+		}
+		if ("input" in issue) {
+			return { found: true, input: issue.input };
+		}
+	}
+	return { found: false };
+}
+
+function stripPathSegmentInput(
+	segment: PropertyKey | StandardSchemaV1.PathSegment
+): PropertyKey | StandardSchemaV1.PathSegment {
+	if (typeof segment === "object" && segment !== null && "input" in segment) {
+		return omit(segment, ["input"]);
+	}
+	return segment;
+}
+
+export function stripIssueInput(issues: readonly StandardSchemaV1.Issue[]): StandardSchemaV1.Issue[] {
+	return issues.map((issue) => {
+		const sanitized = "input" in issue ? omit(issue, ["input"]) : { ...issue };
+		if (!sanitized.path) return sanitized;
+		return {
+			...sanitized,
+			path: sanitized.path.map(stripPathSegmentInput)
+		};
+	});
+}
+
+function sanitizeValidationDefect(defect: ValidationError) {
+	const extracted = extractIssuesInput(defect.issues);
+	return {
+		defect: {
+			...defect,
+			issues: stripIssueInput(defect.issues)
+		},
+		...(extracted.found ? { input: extracted.input } : {})
+	};
+}
+
 export function handleCause<F extends InstanceType<ErrorClass> | Cause.UnknownError>(
 	cause: Cause.Cause<F>,
 	remote?: string
@@ -208,7 +264,16 @@ export function handleCause<F extends InstanceType<ErrorClass> | Cause.UnknownEr
 
 		if (!isRedirectStatus(error)) {
 			const log = isUserError(error) ? AppLog.debug : AppLog.error;
-			Effect.runFork(log(message, extra));
+			let loggedExtra = extra;
+			if (isStandardIssueArray(extra.issues)) {
+				const extracted = "input" in extra ? { found: false as const } : extractIssuesInput(extra.issues);
+				loggedExtra = {
+					...extra,
+					...(extracted.found ? { input: extracted.input } : {}),
+					issues: stripIssueInput(extra.issues)
+				};
+			}
+			Effect.runFork(log(message, loggedExtra));
 		}
 	}
 
@@ -216,6 +281,8 @@ export function handleCause<F extends InstanceType<ErrorClass> | Cause.UnknownEr
 		const defect = reason.defect;
 		name = "UnknownDefect";
 		extra.defect = defect;
+		let loggedDefect: unknown = defect;
+		let loggedInput: { input: unknown } | undefined;
 
 		if (isRedirect(defect)) {
 			name = "Redirect";
@@ -226,6 +293,12 @@ export function handleCause<F extends InstanceType<ErrorClass> | Cause.UnknownEr
 			name = "HttpError";
 			status = defect.status as NumericRange<300, 599>;
 			message = defect.body.message;
+		} else if (isKitValidationError(defect)) {
+			name = "ValidationError";
+			status = 400;
+			const sanitized = sanitizeValidationDefect(defect);
+			loggedDefect = sanitized.defect;
+			if ("input" in sanitized) loggedInput = { input: sanitized.input };
 		} else if (defect instanceof Error) {
 			name = defect.name;
 		}
@@ -242,7 +315,10 @@ export function handleCause<F extends InstanceType<ErrorClass> | Cause.UnknownEr
 			}
 			if ("message" in defect && typeof defect.message === "string") {
 				message = defect.message;
-				Effect.runFork(AppLog.error(message, extra));
+				if (!isRedirectStatus({ status })) {
+					const log = isUserError({ status }) ? AppLog.debug : AppLog.error;
+					Effect.runFork(log(message, { ...extra, ...loggedInput, defect: loggedDefect, status }));
+				}
 			}
 		}
 	}

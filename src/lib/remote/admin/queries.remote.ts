@@ -1,5 +1,6 @@
 import { query } from "$app/server";
 import { highlighterConfig, highlighterThemeDark, highlighterThemeLight } from "#lib/constants.js";
+import { APP_LOGS_PAGE_SIZE } from "#lib/pagination.js";
 import { userIdSchema } from "#lib/schemas.js";
 import { guardedQuery } from "#lib/server/effect/guarded.js";
 import { run } from "#lib/server/effect/runtime.js";
@@ -21,15 +22,18 @@ export const getBaseSearch = query(() =>
 );
 
 export const getAppLogs = guardedQuery(
-	v.string(),
-	function* (search, { event }) {
+	v.object({
+		search: v.optional(v.string(), ""),
+		page: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1)), 1)
+	}),
+	function* ({ search, page }, { event }) {
 		const Admin = yield* AdminService;
 
 		const mode = event.locals.app.settings.mode;
 		const highlighter = yield* Effect.tryPromise(() => getSingletonHighlighter(highlighterConfig));
 
-		const { logs, metadata } = yield* Admin.get.logs(search).pipe(
-			Effect.map(({ logs, metadata }) => ({
+		const { logs, metadata, pagination } = yield* Admin.get.logs(search, { page, pageSize: APP_LOGS_PAGE_SIZE }).pipe(
+			Effect.map(({ logs, metadata, pagination }) => ({
 				logs: logs.map((log) => {
 					const err = log.annotations.extra.error as { stack?: string } | undefined;
 					const annStack = log.annotations.extra.stack as string | undefined;
@@ -45,11 +49,12 @@ export const getAppLogs = guardedQuery(
 						})
 					};
 				}),
-				metadata
+				metadata,
+				pagination
 			}))
 		);
 
-		return { logs, metadata };
+		return { logs, metadata, pagination };
 	},
 	"admin"
 );
