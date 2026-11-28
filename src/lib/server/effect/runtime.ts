@@ -4,7 +4,7 @@ import { isFunction, omit } from "@sillvva/utils";
 import { error, isHttpError, isRedirect, redirect } from "@sveltejs/kit";
 import { Cause, Effect, Exit, Layer, ManagedRuntime } from "effect";
 import { DBService } from "../db";
-import { isTaggedError, type ErrorClass } from "./errors";
+import { isRedirectStatus, isTaggedError, isUserError, type ErrorClass } from "./errors";
 import { AppLog } from "./logging";
 import { remoteLabel } from "./remote-label.js";
 import { AdminService } from "./services/admin";
@@ -206,7 +206,10 @@ export function handleCause<F extends InstanceType<ErrorClass> | Cause.UnknownEr
 				: omit(error, ["_tag", "pipe", "name", "message"])
 		);
 
-		Effect.runFork(AppLog.error(message, extra));
+		if (!isRedirectStatus(error)) {
+			const log = isUserError(error) ? AppLog.debug : AppLog.error;
+			Effect.runFork(log(message, extra));
+		}
 	}
 
 	if (reason && Cause.isDieReason(reason)) {

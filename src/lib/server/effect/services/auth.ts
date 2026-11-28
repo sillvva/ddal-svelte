@@ -66,8 +66,8 @@ export class InvalidUser extends Data.TaggedError("InvalidUser")<ErrorParams> {
 }
 
 export class UpdateUserError extends Data.TaggedError("UpdateUserError")<ErrorParams> {
-	constructor(err?: unknown) {
-		super({ message: "Could not update user", status: 500, cause: err });
+	constructor(message = "Could not update user", status: ErrorParams["status"] = 500, cause?: unknown) {
+		super({ message, status, cause });
 	}
 }
 
@@ -396,7 +396,7 @@ export class AuthService extends Context.Service<AuthService>()("AuthService", {
 			completeOnboarding: Effect.fn("AuthService.completeOnboarding")(
 				function* (userId: UserId, data: OnboardingSchema) {
 					const parsed = v.safeParse(emailSchema, data.email);
-					if (!parsed.success) return yield* new UpdateUserError("Enter a valid email address");
+					if (!parsed.success) return yield* new UpdateUserError("Enter a valid email address", 400);
 					const email = parsed.output;
 					const profile = { name: data.name.trim(), email, onboarded: true };
 					const whereUnfinished = and(eq(schema.user.id, userId), eq(schema.user.onboarded, false));

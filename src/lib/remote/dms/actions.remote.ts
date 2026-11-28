@@ -7,7 +7,7 @@ import { Data } from "effect";
 
 class DeleteUserDMError extends Data.TaggedError("DeleteUserDMError")<ErrorParams> {
 	constructor(err?: unknown) {
-		super({ message: "Unable to delete User DM", status: 500, cause: err });
+		super({ message: "Unable to delete User DM", status: 400, cause: err });
 	}
 }
 

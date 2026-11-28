@@ -11,6 +11,12 @@ export interface ErrorParams {
 	[key: string]: unknown;
 }
 
+export interface ErrorOptions {
+	status?: NumericRange<300, 599>;
+	cause?: unknown;
+	[key: string]: unknown;
+}
+
 export interface ErrorClass {
 	new (...args: unknown[]): { _tag: string } & ErrorParams;
 }
@@ -29,13 +35,39 @@ export function isTaggedError(error: unknown): error is InstanceType<ErrorClass>
 	);
 }
 
+export function isRedirectStatus(error: unknown): boolean {
+	return (
+		typeof error === "object" &&
+		error !== null &&
+		"status" in error &&
+		typeof error.status === "number" &&
+		error.status >= 300 &&
+		error.status < 400
+	);
+}
+
+export function isUserError(error: unknown): boolean {
+	return (
+		typeof error === "object" &&
+		error !== null &&
+		"status" in error &&
+		typeof error.status === "number" &&
+		error.status >= 400 &&
+		error.status < 500
+	);
+}
+
 export function logErrors<A, E extends { readonly message: string }, R>(
 	effect: Effect.Effect<A, E, R>,
 	label: string,
 	context: Record<string, unknown>
 ) {
 	return effect.pipe(
-		Effect.tapError((error) => AppLog.error(label, { ...context, message: error.message, error: serializeError(error) }))
+		Effect.tapError((error) => {
+			if (isRedirectStatus(error)) return Effect.void;
+			const log = isUserError(error) ? AppLog.debug : AppLog.error;
+			return log(label, { ...context, message: error.message, error: serializeError(error) });
+		})
 	);
 }
 

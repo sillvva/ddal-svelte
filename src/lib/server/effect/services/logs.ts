@@ -22,7 +22,7 @@ import {
 	type Transaction
 } from "#lib/server/db/index.js";
 import { characters, dungeonMasters, logs, magicItems, storyAwards } from "#lib/server/db/schema.js";
-import { logErrors, logResults, serializeError, type ErrorParams } from "#lib/server/effect/errors.js";
+import { logErrors, logResults, serializeError, type ErrorOptions, type ErrorParams } from "#lib/server/effect/errors.js";
 import { AppLog } from "#lib/server/effect/logging.js";
 import { syncLogImages } from "#lib/server/images/note-db.js";
 import { lockPortraitUser } from "#lib/server/images/portrait-db.js";
@@ -41,8 +41,8 @@ export class LogNotFoundError extends Data.TaggedError("LogNotFoundError")<Error
 }
 
 export class SaveLogError extends Data.TaggedError("SaveLogError")<ErrorParams> {
-	constructor(message: string, err?: unknown) {
-		super({ message, status: 404, cause: err });
+	constructor(message: string, { status = 500, ...rest }: ErrorOptions = {}) {
+		super({ message, status, ...rest });
 	}
 }
 

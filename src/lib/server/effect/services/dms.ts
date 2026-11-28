@@ -2,7 +2,7 @@ import type { DungeonMasterFormSchema, DungeonMasterId, LocalsUser, UserId } fro
 import { userDMLogIncludes } from "#lib/server/db/includes.js";
 import { DBService, runQuery, type InferQueryResult, type Transaction } from "#lib/server/db/index.js";
 import { dungeonMasters, type DungeonMaster } from "#lib/server/db/schema.js";
-import { logErrors, logResults, type ErrorParams } from "#lib/server/effect/errors.js";
+import { logErrors, logResults, type ErrorOptions, type ErrorParams } from "#lib/server/effect/errors.js";
 import { isTupleOf, sorter } from "@sillvva/utils";
 import { and, EmptyFilter, eq } from "drizzle-orm";
 import { Context, Data, Effect, Layer } from "effect";
@@ -14,14 +14,14 @@ export class DMNotFoundError extends Data.TaggedError("DMNotFoundError")<ErrorPa
 }
 
 export class SaveDMError extends Data.TaggedError("SaveDMError")<ErrorParams> {
-	constructor(message: string, err?: unknown) {
-		super({ message, status: 404, cause: err });
+	constructor(message: string, { status = 500, ...rest }: ErrorOptions = {}) {
+		super({ message, status, ...rest });
 	}
 }
 
 export class DeleteDMError extends Data.TaggedError("DeleteDMError")<ErrorParams> {
-	constructor(message: string, err?: unknown) {
-		super({ message, status: 404, cause: err });
+	constructor(message: string, { status = 500, ...rest }: ErrorOptions = {}) {
+		super({ message, status, ...rest });
 	}
 }
 
@@ -101,7 +101,9 @@ export class DMService extends Context.Service<DMService>()("DMService", {
 
 		const save = Effect.fn("DMService.save")(
 			function* (user: LocalsUser, data: DungeonMasterFormSchema) {
-				const dm = yield* getOne(data.id, user.id).pipe(Effect.catch((err) => Effect.fail(new SaveDMError(err.message))));
+				const dm = yield* getOne(data.id, user.id).pipe(
+					Effect.catch((err) => Effect.fail(new SaveDMError(err.message, { status: err.status, cause: err })))
+				);
 
 				if (!data.name.trim()) {
 					if (dm.isUser) data.name = user.name;
