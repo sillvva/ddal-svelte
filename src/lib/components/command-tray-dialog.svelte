@@ -120,7 +120,9 @@
 											{#snippet child({ props })}
 												<ul {...props}>
 													{#each section.items as item ("id" in item ? item.id : item.name)}
-														{@const itemUrl = resolveRoute(item.link.href, "params" in item.link ? item.link.params : undefined)}
+														{const itemUrl = $derived(
+															resolveRoute(item.link.href, "params" in item.link ? item.link.params : undefined)
+														)}
 														<Command.Item
 															value={itemUrl}
 															onSelect={() => select(itemUrl)}

@@ -224,7 +224,7 @@
 				</thead>
 				<tbody>
 					{#each queue.items as row (row.id)}
-						{@const rowBusy = purging || busyKeys.has(row.objectKey)}
+						{const rowBusy = $derived(purging || busyKeys.has(row.objectKey))}
 						<tr>
 							<td class="font-mono text-xs break-all">
 								{row.objectKey}

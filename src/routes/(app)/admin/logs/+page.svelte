@@ -115,8 +115,8 @@
 				</search>
 			</div>
 			{#if logsQuery.current && !logsQuery.loading && !debouncing}
-				{@const { page, pageSize, total } = logsQuery.current.pagination}
-				{@const range = getItemRange(page, pageSize, total)}
+				{const { page, pageSize, total } = $derived(logsQuery.current.pagination)}
+				{const range = $derived(getItemRange(page, pageSize, total))}
 				<span class="badge bg-base-300 badge-lg text-base-content" data-testid="logs-count">
 					{#if total > 0}
 						Showing {range.start}–{range.end} of {total} {total === 1 ? "log" : "logs"}
@@ -143,7 +143,7 @@
 	{#if logsQuery.loading || !logsQuery.current || debouncing}
 		<LoadingPanel />
 	{:else if logsQuery.current.logs.length}
-		{@const pagination = logsQuery.current.pagination}
+		{const pagination = $derived(logsQuery.current.pagination)}
 		<section class="overflow-x-auto rounded-lg">
 			<table class="table w-full bg-base-200 leading-5 max-sm:border-separate max-sm:border-spacing-y-2">
 				<thead class="max-sm:hidden">

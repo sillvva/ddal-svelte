@@ -109,8 +109,8 @@
 </dialog>
 
 {#snippet themeOption(theme: (typeof themes)[number])}
-	{@const selected = global.app.settings.theme === theme.value}
-	{@const preview = theme.value === "system" ? (mq.current ? "black" : "light") : theme.value}
+	{const selected = $derived(global.app.settings.theme === theme.value)}
+	{const preview = $derived(theme.value === "system" ? (mq.current ? "black" : "light") : theme.value)}
 	<button
 		type="button"
 		class="group flex flex-col gap-2 rounded-lg text-left"

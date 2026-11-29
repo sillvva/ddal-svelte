@@ -68,7 +68,7 @@
 
 {#if open}
 	<svelte:boundary>
-		{@const { default: CommandTrayDialog } = await import("./command-tray-dialog.svelte")}
+		{const { default: CommandTrayDialog } = $derived(await import("./command-tray-dialog.svelte"))}
 		<CommandTrayDialog bind:open />
 
 		{#snippet pending()}
