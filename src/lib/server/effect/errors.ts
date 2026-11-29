@@ -76,7 +76,7 @@ export function logResults<A, E extends { readonly message: string }, R>(
 	label: string,
 	context: Record<string, unknown>
 ) {
-	return logErrors(effect, label, context).pipe(Effect.tap((result) => AppLog.debug(label, { result, ...context })));
+	return logErrors(effect, label, context).pipe(Effect.tap((result) => AppLog.info(label, { result, ...context })));
 }
 
 export class FailedError extends Data.TaggedError("FailedError")<ErrorParams> {

@@ -210,10 +210,10 @@
 								<div class="flex flex-col gap-1">
 									<div>
 										<span
-											class="data-[level=debug]:text-neutral data-[level=error]:text-error data-[level=info]:text-info data-[level=warn]:text-warning sm:hidden"
+											class="badge data-[level=debug]:bg-neutral data-[level=debug]:text-neutral-content data-[level=error]:bg-error data-[level=error]:text-error-content data-[level=info]:bg-info data-[level=info]:text-info-content data-[level=warn]:bg-warning data-[level=warn]:text-warning-content sm:hidden"
 											data-level={log.level.toLowerCase()}
 										>
-											[{log.level}]
+											{log.level}
 										</span>
 										{log.message}
 									</div>
@@ -235,11 +235,13 @@
 									</div>
 								</div>
 							</td>
-							<td
-								class="text-center data-[level=debug]:text-neutral data-[level=error]:text-error data-[level=info]:text-info data-[level=warn]:text-warning max-sm:hidden"
-								data-level={log.level.toLowerCase()}
-							>
-								{log.level}
+							<td class="text-center max-sm:hidden" data-level={log.level.toLowerCase()}>
+								<span
+									class="badge data-[level=debug]:text-neutral-content data-[level=debug]:badge-neutral data-[level=error]:text-error-content data-[level=error]:badge-error data-[level=info]:text-info-content data-[level=info]:badge-info data-[level=warn]:text-warning-content data-[level=warn]:badge-warning"
+									data-level={log.level.toLowerCase()}
+								>
+									{log.level}
+								</span>
 							</td>
 							<td class="whitespace-nowrap max-sm:hidden sm:group-data-[details=true]:hidden">
 								<span class="sm:tooltip" data-tip={formatter.format(log.timestamp)}>{getRelativeTime(log.timestamp)}</span>
