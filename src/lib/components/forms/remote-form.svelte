@@ -48,7 +48,14 @@
 		</div>
 	{/if}
 
-	<form {...attributes} bind:this={formEl}>
+	<form
+		{...attributes}
+		bind:this={formEl}
+		{@attach (node) => {
+			node.dataset.hydrated = "";
+			return () => delete node.dataset.hydrated;
+		}}
+	>
 		<fieldset
 			class="grid grid-cols-12 gap-x-4"
 			disabled={isSubmitting || (!!navigating.to && navigating.to.url.pathname !== page.url.pathname)}
