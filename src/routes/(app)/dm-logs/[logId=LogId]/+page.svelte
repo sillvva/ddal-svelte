@@ -56,7 +56,7 @@
 		<RemoteForm form={API.logs.forms.saveDM} {data} {initialErrors}>
 			{#snippet children(ctx)}
 				{const { form } = $derived(ctx)}
-				{let advType = $state(advancementType(log))}
+				{let advType = $derived(advancementType(log))}
 				{#if params.logId === "new"}
 					<div class="col-span-12 mb-2">
 						<PopulateLogDraft

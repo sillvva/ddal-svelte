@@ -82,7 +82,7 @@
 	<RemoteForm form={API.drafts.forms.save} {data} initialErrors={!!savedId} successMessage="Draft saved">
 		{#snippet children(ctx)}
 			{const { form } = $derived(ctx)}
-			{let advType = $state(advancementType(draft))}
+			{let advType = $derived(advancementType(draft))}
 			<Input field={form.fields.id} hidden />
 			<Input field={form.fields.kind} hidden />
 			<Input field={form.fields.timezone} hidden />
@@ -189,8 +189,9 @@
 			<GainedItems form={ctx}>
 				<Submit form={ctx}>Save Draft</Submit>
 				{#if savedId}
-					{const id = savedId}
-					<button type="button" class="btn btn-error" disabled={removing} onclick={() => removeDraft(id)}>Delete Draft</button>
+					<button type="button" class="btn btn-error" disabled={removing} onclick={() => removeDraft(savedId)}>
+						Delete Draft
+					</button>
 				{/if}
 			</GainedItems>
 		{/snippet}
