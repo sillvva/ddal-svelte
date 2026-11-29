@@ -130,19 +130,16 @@ export class DMService extends Context.Service<DMService>()("DMService", {
 
 		const addUserDM = Effect.fn("DMService.addUserDM")(
 			function* (user: LocalsUser, dms: UserDM[]) {
-				const existing = yield* runQuery(
-					db.query.dungeonMasters.findFirst({
-						where: {
-							userId: { eq: user.id },
-							isUser: true
-						}
-					})
-				);
-
 				const result = yield* runQuery(
-					existing
-						? db.update(dungeonMasters).set({ name: user.name }).where(eq(dungeonMasters.id, existing.id)).returning()
-						: db.insert(dungeonMasters).values({ name: user.name, DCI: "", userId: user.id, isUser: true }).returning()
+					db
+						.insert(dungeonMasters)
+						.values({ name: user.name, DCI: "", userId: user.id, isUser: true })
+						.onConflictDoUpdate({
+							target: dungeonMasters.userId,
+							targetWhere: eq(dungeonMasters.isUser, true),
+							set: { name: user.name }
+						})
+						.returning()
 				).pipe(
 					Effect.flatMap((dms) =>
 						isTupleOf(dms, 1)

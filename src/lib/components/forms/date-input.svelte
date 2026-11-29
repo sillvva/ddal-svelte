@@ -2,7 +2,7 @@
 	import { getGlobal } from "#lib/stores.svelte.js";
 	import { dev } from "$app/env";
 	import type { RemoteFormField } from "$app/server";
-	import { parseAbsolute, type DateValue } from "@internationalized/date";
+	import { getLocalTimeZone, parseAbsolute, type DateValue } from "@internationalized/date";
 	import { isTupleOfAtLeast } from "@sillvva/utils";
 	import { DatePicker, type DatePickerRootProps } from "bits-ui";
 	import { untrack } from "svelte";
@@ -38,7 +38,7 @@
 
 	let debug = $state(false);
 
-	const tz = $derived(timezone || global.app.settings.timezone);
+	const tz = $derived(timezone || global.app.settings.timezone || getLocalTimeZone());
 	const issues = $derived(field.issues());
 	const invalid = $derived(!!issues?.length || undefined);
 	const attributes = $derived(field.as("number"));
