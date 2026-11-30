@@ -41,7 +41,7 @@ export const variables = defineEnvVars({
 		public: true,
 		description: "Server log level: none, debug, info, warn, or error",
 		schema: v.pipe(
-			v.optional(v.picklist(["none", "debug", "info", "warn", "error"]), "error"),
+			v.optional(v.picklist(["none", "debug", "info", "warn", "error"]), "warn"),
 			v.transform((level) =>
 				level === "debug"
 					? ("Debug" as const)
