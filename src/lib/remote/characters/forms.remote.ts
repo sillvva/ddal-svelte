@@ -4,7 +4,6 @@ import { characterIdParamSchema, draftCacheKey, editCharacterSchema } from "#lib
 import { guardedForm, guardedQuery, refreshAll } from "#lib/server/effect/guarded.js";
 import { CharacterNotFoundError, CharacterService } from "#lib/server/effect/services/characters.js";
 import { StorageService } from "#lib/server/effect/services/storage.js";
-import { ImageUploadError } from "#lib/server/images/errors.js";
 import { isValidUrl } from "#lib/server/effect/util.js";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { invalid, redirect } from "@sveltejs/kit";
@@ -57,7 +56,7 @@ export const save = guardedForm(editCharacterSchema, function* (input, { user, i
 		userId: user.id,
 		characterId: data.id,
 		imageUrl: data.imageUrl
-	}).pipe(Effect.tapError((error) => Effect.fail(invalid(issue.imageUrl(error.message)))));
+	}).pipe(Effect.catchTag("ImageUploadError", (err) => Effect.fail(invalid(issue.imageUrl(err.message)))));
 
 	if (!stored.owned && data.imageUrl !== BLANK_CHARACTER) {
 		const result = yield* isValidUrl(data.imageUrl);
@@ -74,7 +73,7 @@ export const save = guardedForm(editCharacterSchema, function* (input, { user, i
 	data.imageUrl = stored.imageUrl;
 
 	const result = yield* Characters.save(data, user.id, stored.copy).pipe(
-		Effect.tapError((err) => Effect.fail(invalid(err instanceof ImageUploadError ? issue.imageUrl(err.message) : err.message)))
+		Effect.catchTag("ImageUploadError", (err) => Effect.fail(invalid(issue.imageUrl(err.message))))
 	);
 
 	yield* Storage.cleanupAfterSave(stored.copy?.from ?? null);

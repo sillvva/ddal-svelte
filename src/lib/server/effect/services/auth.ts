@@ -6,7 +6,7 @@ import type { User } from "#lib/server/db/schema.js";
 import * as schema from "#lib/server/db/schema.js";
 import {
 	AuthTokenError,
-	logErrors,
+	withErrorContext,
 	logResults,
 	RedirectError,
 	serializeError,
@@ -277,7 +277,7 @@ export class AuthService extends Context.Service<AuthService>()("AuthService", {
 							auth
 						};
 					},
-					(effect) => logErrors(effect, "AuthService.get.session", {})
+					(effect) => withErrorContext(effect, "AuthService.get.session", {})
 				),
 				locals: Effect.fn("AuthService.get.locals")(
 					function* (userId: UserId, session: unknown) {
@@ -286,7 +286,7 @@ export class AuthService extends Context.Service<AuthService>()("AuthService", {
 							user: yield* loadLocalsUser(userId)
 						};
 					},
-					(effect, userId) => logErrors(effect, "AuthService.get.locals", { userId })
+					(effect, userId) => withErrorContext(effect, "AuthService.get.locals", { userId })
 				),
 				accounts: Effect.fn("AuthService.get.accounts")(
 					function* () {
@@ -373,7 +373,7 @@ export class AuthService extends Context.Service<AuthService>()("AuthService", {
 
 						return accounts;
 					},
-					(effect) => logErrors(effect, "AuthService.get.accounts", {})
+					(effect) => withErrorContext(effect, "AuthService.get.accounts", {})
 				),
 				emailTaken: Effect.fn("AuthService.get.emailTaken")(
 					function* (email: string, userId: UserId) {
@@ -386,7 +386,7 @@ export class AuthService extends Context.Service<AuthService>()("AuthService", {
 						);
 						return matches.length > 0;
 					},
-					(effect, email, userId) => logErrors(effect, "AuthService.get.emailTaken", { email, userId })
+					(effect, email, userId) => withErrorContext(effect, "AuthService.get.emailTaken", { email, userId })
 				)
 			},
 

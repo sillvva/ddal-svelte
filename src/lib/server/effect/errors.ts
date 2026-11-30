@@ -57,26 +57,38 @@ export function isUserError(error: unknown): boolean {
 	);
 }
 
-export function logErrors<A, E extends { readonly message: string }, R>(
+const errorContext = new WeakMap<object, Record<string, unknown>>();
+
+export function attachErrorContext(error: unknown, context: Record<string, unknown>) {
+	if (typeof error !== "object" || error === null) return;
+	const existing = errorContext.get(error);
+	errorContext.set(error, existing ? { ...existing, ...context } : { ...context });
+}
+
+export function getErrorContext(error: unknown): Record<string, unknown> | undefined {
+	if (typeof error !== "object" || error === null) return undefined;
+	return errorContext.get(error);
+}
+
+export function withErrorContext<A, E, R>(
 	effect: Effect.Effect<A, E, R>,
-	label: string,
-	context: Record<string, unknown>
+	service: string,
+	context: Record<string, unknown> = {}
 ) {
 	return effect.pipe(
 		Effect.tapError((error) => {
-			if (isRedirectStatus(error)) return Effect.void;
-			const log = isUserError(error) ? AppLog.debug : AppLog.error;
-			return log(label, { ...context, message: error.message, error: serializeError(error) });
+			attachErrorContext(error, { service, ...context });
+			return Effect.void;
 		})
 	);
 }
 
-export function logResults<A, E extends { readonly message: string }, R>(
+export function logResults<A, E, R>(
 	effect: Effect.Effect<A, E, R>,
 	label: string,
 	context: Record<string, unknown>
 ) {
-	return logErrors(effect, label, context).pipe(Effect.tap((result) => AppLog.info(label, { result, ...context })));
+	return withErrorContext(effect, label, context).pipe(Effect.tap((result) => AppLog.info(label, { result, ...context })));
 }
 
 export class FailedError extends Data.TaggedError("FailedError")<ErrorParams> {
@@ -149,7 +161,7 @@ const SENSITIVE_TEXT: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 /**
- * Plain JSON value for an error stored in `AppLog` extra.
+ * Plain JSON value for an error stored in `AppLog` context.
  *
  * Drizzle persists annotations with `JSON.stringify`. That drops non-enumerable
  * `message` and `stack` on `Error`, and Effect's `toJSON` keeps `message` but

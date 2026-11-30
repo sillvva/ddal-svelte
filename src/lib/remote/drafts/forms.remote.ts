@@ -60,9 +60,7 @@ export const save = guardedForm("unchecked", function* (input: LogDraftSchemaIn,
 		invalid(issue.description("Images can't be uploaded to a log draft."));
 	}
 
-	const saved = yield* (id ? Drafts.update(user, id, data) : Drafts.create(user, data)).pipe(
-		Effect.tapError((err) => Effect.fail(invalid(err.message)))
-	);
+	const saved = yield* id ? Drafts.update(user, id, data) : Drafts.create(user, data);
 
 	yield* refreshAll(
 		API.drafts.queries.read(saved.id).refresh(),

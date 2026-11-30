@@ -12,7 +12,7 @@ import {
 } from "@sveltejs/kit";
 import { Cause, Effect, Exit, Layer, ManagedRuntime } from "effect";
 import { DBService } from "../db";
-import { isRedirectStatus, isTaggedError, isUserError, type ErrorClass } from "./errors";
+import { getErrorContext, isRedirectStatus, isTaggedError, isUserError, type ErrorClass } from "./errors";
 import { AppLog } from "./logging";
 import { remoteLabel } from "./remote-label.js";
 import { AdminService } from "./services/admin";
@@ -208,9 +208,7 @@ function extractIssuesInput(issues: readonly StandardSchemaV1.Issue[]): { found:
 	return { found: false };
 }
 
-function stripPathSegmentInput(
-	segment: PropertyKey | StandardSchemaV1.PathSegment
-): PropertyKey | StandardSchemaV1.PathSegment {
+function stripPathSegmentInput(segment: PropertyKey | StandardSchemaV1.PathSegment): PropertyKey | StandardSchemaV1.PathSegment {
 	if (typeof segment === "object" && segment !== null && "input" in segment) {
 		return omit(segment, ["input"]);
 	}
@@ -247,40 +245,43 @@ export function handleCause<F extends InstanceType<ErrorClass> | Cause.UnknownEr
 	let name = `Unknown${reason?._tag ?? "Empty"}`;
 	let message = Cause.pretty(cause);
 	let status: NumericRange<300, 599> = 500;
-	let extra: Record<string, unknown> = { remote };
+	let context: Record<string, unknown> = { remote };
 
 	if (reason && Cause.isFailReason(reason)) {
 		const error = reason.error;
 
 		name = error._tag;
 		status = "status" in error ? error.status : 500;
-		extra.cause = error.cause;
-		extra = Object.assign(
-			extra,
+		context.cause = error.cause;
+		context = Object.assign(
+			context,
 			isTaggedError(error)
 				? omit(error, ["_tag", "_op", "pipe", "name", "message", "status"])
 				: omit(error, ["_tag", "pipe", "name", "message"])
 		);
 
 		if (!isRedirectStatus(error)) {
-			const log = isUserError(error) ? AppLog.debug : AppLog.error;
-			let loggedExtra = extra;
-			if (isStandardIssueArray(extra.issues)) {
-				const extracted = "input" in extra ? { found: false as const } : extractIssuesInput(extra.issues);
-				loggedExtra = {
-					...extra,
+			const log = isUserError(error) ? AppLog.warn : AppLog.error;
+			const serviceContext = getErrorContext(error);
+			let loggedContext: Record<string, unknown> = serviceContext
+				? { ...serviceContext, ...context, status }
+				: { ...context, status };
+			if (isStandardIssueArray(context.issues)) {
+				const extracted = "input" in context ? { found: false as const } : extractIssuesInput(context.issues);
+				loggedContext = {
+					...loggedContext,
 					...(extracted.found ? { input: extracted.input } : {}),
-					issues: stripIssueInput(extra.issues)
+					issues: stripIssueInput(context.issues)
 				};
 			}
-			Effect.runFork(log(message, loggedExtra));
+			Effect.runFork(log(message, loggedContext));
 		}
 	}
 
 	if (reason && Cause.isDieReason(reason)) {
 		const defect = reason.defect;
 		name = "UnknownDefect";
-		extra.defect = defect;
+		context.defect = defect;
 		let loggedDefect: unknown = defect;
 		let loggedInput: { input: unknown } | undefined;
 
@@ -288,7 +289,7 @@ export function handleCause<F extends InstanceType<ErrorClass> | Cause.UnknownEr
 			name = "Redirect";
 			message = `Redirect to ${defect.location}`;
 			status = defect.status;
-			extra.redirectTo = defect.location;
+			context.redirectTo = defect.location;
 		} else if (isHttpError(defect)) {
 			name = "HttpError";
 			status = defect.status as NumericRange<300, 599>;
@@ -308,7 +309,7 @@ export function handleCause<F extends InstanceType<ErrorClass> | Cause.UnknownEr
 				name = defect.name;
 			}
 			if ("stack" in defect) {
-				extra.stack = defect.stack;
+				context.stack = defect.stack;
 			}
 			if ("status" in defect && typeof defect.status === "number") {
 				status = defect.status as NumericRange<300, 599>;
@@ -316,8 +317,8 @@ export function handleCause<F extends InstanceType<ErrorClass> | Cause.UnknownEr
 			if ("message" in defect && typeof defect.message === "string") {
 				message = defect.message;
 				if (!isRedirectStatus({ status })) {
-					const log = isUserError({ status }) ? AppLog.debug : AppLog.error;
-					Effect.runFork(log(message, { ...extra, ...loggedInput, defect: loggedDefect, status }));
+					const log = isUserError({ status }) ? AppLog.warn : AppLog.error;
+					Effect.runFork(log(message, { ...context, ...loggedInput, defect: loggedDefect, status }));
 				}
 			}
 		}
@@ -331,5 +332,5 @@ export function handleCause<F extends InstanceType<ErrorClass> | Cause.UnknownEr
 		stack: trace.stack,
 		status
 	};
-	return Object.assign(failure, extra);
+	return Object.assign(failure, context);
 }

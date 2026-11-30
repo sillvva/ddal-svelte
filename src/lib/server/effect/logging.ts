@@ -14,7 +14,7 @@ export type Annotations = {
 	routeId: string | null;
 	remote?: string;
 	params?: Partial<Record<string, string>>;
-	extra: Record<string, unknown>;
+	context: Record<string, unknown>;
 };
 
 const dbLogLevel = {
@@ -50,7 +50,15 @@ const dbLogger = Logger.layer([
 							? Console.log(
 									log.timestamp.toLocaleTimeString(),
 									chalk.bold[
-										log.level === "ERROR" ? "red" : log.level === "DEBUG" ? "yellow" : log.level === "INFO" ? "cyan" : "reset"
+										log.level === "ERROR"
+											? "red"
+											: log.level === "WARN"
+												? "yellow"
+												: log.level === "INFO"
+													? "cyan"
+													: log.level === "DEBUG"
+														? "gray"
+														: "reset"
 									](`[${log.level}]`),
 									log.label
 								)
@@ -58,9 +66,9 @@ const dbLogger = Logger.layer([
 					),
 					Effect.tap((log) => {
 						if (!dev) return Effect.void;
-						return ["ERROR", "DEBUG"].includes(log.level)
+						return ["ERROR", "WARN"].includes(log.level)
 							? Console.dir(log.annotations, { depth: null })
-							: Console.log(chalk.dim(JSON.stringify(log.annotations.extra)));
+							: Console.log(chalk.dim(JSON.stringify(log.annotations.context)));
 					}),
 					Effect.tap(() => (dev ? Console.log("") : Effect.void))
 				);
@@ -69,16 +77,16 @@ const dbLogger = Logger.layer([
 	})
 ]);
 
-function annotate(extra: Record<PropertyKey, unknown> = {}) {
+function annotate(context: Record<PropertyKey, unknown> = {}) {
 	const event = getRequestEvent();
 	return Effect.annotateLogs({
 		...(event.locals.user?.id ? { userId: event.locals.user.id } : {}),
 		...(event.locals.user?.name ? { username: event.locals.user.name } : {}),
 		...(event.locals.session?.impersonatedBy ? { impersonatedBy: event.locals.session.impersonatedBy } : {}),
 		routeId: event.locals.routeId,
-		...(extra.remote && typeof extra.remote === "string" ? { remote: extra.remote } : {}),
+		...(context.remote && typeof context.remote === "string" ? { remote: context.remote } : {}),
 		...(Object.keys(event.locals.params).length > 0 ? { params: event.locals.params } : {}),
-		extra: omit(extra, ["remote"])
+		context: omit(context, ["remote"])
 	} satisfies Annotations);
 }
 
@@ -88,6 +96,7 @@ const HEADER_LOG_LEVELS = {
 	none: "None",
 	debug: "Debug",
 	info: "Info",
+	warn: "Warn",
 	error: "Error"
 } as const satisfies Record<string, LogLevel.LogLevel>;
 
@@ -109,10 +118,12 @@ function withLogLevel<A, E, R>(effect: Effect.Effect<A, E, R>) {
 }
 
 export const AppLog = {
-	info: (message: string, extra?: Record<string, unknown>, logger: Layer.Layer<never> = dbLogger) =>
-		Effect.logInfo(message).pipe(withLogLevel, annotate(extra), Effect.provide(logger)),
-	error: (message: string, extra?: Record<string, unknown>, logger: Layer.Layer<never> = dbLogger) =>
-		Effect.logError(message).pipe(withLogLevel, annotate(extra), Effect.provide(logger)),
-	debug: (message: string, extra?: Record<string, unknown>, logger: Layer.Layer<never> = dbLogger) =>
-		Effect.logDebug(message).pipe(withLogLevel, annotate(extra), Effect.provide(logger))
+	debug: (message: string, context?: Record<string, unknown>, logger: Layer.Layer<never> = dbLogger) =>
+		Effect.logDebug(message).pipe(withLogLevel, annotate(context), Effect.provide(logger)),
+	info: (message: string, context?: Record<string, unknown>, logger: Layer.Layer<never> = dbLogger) =>
+		Effect.logInfo(message).pipe(withLogLevel, annotate(context), Effect.provide(logger)),
+	warn: (message: string, context?: Record<string, unknown>, logger: Layer.Layer<never> = dbLogger) =>
+		Effect.logWarning(message).pipe(withLogLevel, annotate(context), Effect.provide(logger)),
+	error: (message: string, context?: Record<string, unknown>, logger: Layer.Layer<never> = dbLogger) =>
+		Effect.logError(message).pipe(withLogLevel, annotate(context), Effect.provide(logger))
 };

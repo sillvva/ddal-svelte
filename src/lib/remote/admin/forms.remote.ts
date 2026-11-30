@@ -14,11 +14,11 @@ import { getUsers } from "./queries.remote.js";
 
 export const impersonateUser = guardedForm(
 	v.object({ userId: userIdSchema }),
-	function* ({ userId }, { event, issue }) {
+	function* ({ userId }, { event }) {
 		const Auth = yield* AuthService;
 		const Admin = yield* AdminService;
 
-		const user = yield* Admin.get.user(userId).pipe(Effect.catch((err) => Effect.die(invalid(issue(err.message)))));
+		const user = yield* Admin.get.user(userId);
 
 		if (user.banned) throw invalid("User is banned");
 		if (user.role === "admin") throw invalid("Cannot impersonate this user");
@@ -68,7 +68,7 @@ export const banUser = guardedForm(
 		const Auth = yield* AuthService;
 		const Admin = yield* AdminService;
 
-		const user = yield* Admin.get.user(userId).pipe(Effect.catch((err) => Effect.die(invalid(err.message))));
+		const user = yield* Admin.get.user(userId);
 
 		if (user.role === "admin") throw invalid("Cannot ban admins");
 		if (user.banned) throw invalid("User is already banned");
@@ -116,7 +116,7 @@ export const deleteUser = guardedForm(
 		const Admin = yield* AdminService;
 		const Storage = yield* StorageService;
 
-		const user = yield* Admin.get.user(userId).pipe(Effect.catch((err) => Effect.die(invalid(err.message))));
+		const user = yield* Admin.get.user(userId);
 
 		const reason = protectedUserReason(user, "delete");
 		if (reason) throw invalid(reason);

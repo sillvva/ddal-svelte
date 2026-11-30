@@ -35,11 +35,13 @@ export const getAppLogs = guardedQuery(
 		const { logs, metadata, pagination } = yield* Admin.get.logs(search, { page, pageSize: APP_LOGS_PAGE_SIZE }).pipe(
 			Effect.map(({ logs, metadata, pagination }) => ({
 				logs: logs.map((log) => {
-					const err = log.annotations.extra.error as { stack?: string } | undefined;
-					const annStack = log.annotations.extra.stack as string | undefined;
-					delete log.annotations.extra.stack;
+					const context =
+						log.annotations.context ?? (log.annotations as { extra?: Record<string, unknown> }).extra ?? {};
+					const err = context.error as { stack?: string } | undefined;
+					const annStack = context.stack as string | undefined;
+					delete context.stack;
 					const trace = getTrace(err?.stack ?? annStack ?? log.label);
-					if (err?.stack || annStack) log.annotations.extra.error = "See stack for more details";
+					if (err?.stack || annStack) context.error = "See stack for more details";
 					return {
 						...log,
 						...trace,

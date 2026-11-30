@@ -66,9 +66,9 @@ const preloadTheme: Handle = async ({ event, resolve }) => {
 
 export const handle = sequence(runtime, authHandler, info, preloadTheme);
 
-function report(message: string, extra: Record<string, unknown>, level: "error" | "debug" = "error") {
+function report(message: string, context: Record<string, unknown>, level: "error" | "debug" = "error") {
 	try {
-		Effect.runFork(AppLog[level](message, extra));
+		Effect.runFork(AppLog[level](message, context));
 	} catch {
 		// handleError must not throw. A logging failure would replace the real response with a generic 500.
 	}

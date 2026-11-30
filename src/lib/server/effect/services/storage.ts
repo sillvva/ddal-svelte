@@ -35,7 +35,7 @@ import {
 import type { CharacterId, ImageUploadId, LogId, UserId } from "#lib/schemas.js";
 import { DBService, runQuery, type Transaction } from "#lib/server/db/index.js";
 import { imageUploads, user } from "#lib/server/db/schema.js";
-import { logErrors, logResults } from "#lib/server/effect/errors.js";
+import { withErrorContext, logResults } from "#lib/server/effect/errors.js";
 import { AppLog } from "#lib/server/effect/logging.js";
 import { ImageUploadError } from "#lib/server/images/errors.js";
 import { forgetNoteUpload, forgetOrphanedNoteUploads } from "#lib/server/images/note-db.js";
@@ -261,7 +261,7 @@ export const verifyStoredObject = Effect.fn("StorageService.verifyStoredObject")
 		}
 	},
 	(effect, key, bytes, contentType, maxBytes) =>
-		logErrors(effect, "StorageService.verifyStoredObject", { key, bytes, contentType, maxBytes })
+		withErrorContext(effect, "StorageService.verifyStoredObject", { key, bytes, contentType, maxBytes })
 );
 
 const copyObject = Effect.fn("StorageService.copyObject")(function* (from: string, to: string) {
@@ -324,7 +324,7 @@ export function copyVerifiedStage(tx: Transaction, userId: UserId, characterId: 
 
 		yield* verifyStoredObject(staged.from, upload.bytes, upload.contentType, CHARACTER_IMAGE_LIMITS.maxStoredBytes);
 		yield* copyObject(staged.from, staged.to);
-	}).pipe((effect) => logErrors(effect, "StorageService.copyVerifiedStage", { userId, characterId, staged }));
+	}).pipe((effect) => withErrorContext(effect, "StorageService.copyVerifiedStage", { userId, characterId, staged }));
 }
 
 /**
@@ -366,7 +366,7 @@ export const copyVerifiedAvatar = Effect.fn("StorageService.copyVerifiedAvatar")
 		yield* verifyStoredObject(staged.from, upload.bytes, upload.contentType, AVATAR_IMAGE_LIMITS.maxStoredBytes);
 		yield* copyObject(staged.from, staged.to);
 	},
-	(effect, _tx, userId, staged) => logErrors(effect, "StorageService.copyVerifiedAvatar", { userId, staged })
+	(effect, _tx, userId, staged) => withErrorContext(effect, "StorageService.copyVerifiedAvatar", { userId, staged })
 );
 
 /**
@@ -433,7 +433,7 @@ export const promoteStagedAvatar = Effect.fn("StorageService.promoteStagedAvatar
 
 		return { imageUrl: imagePublicUrl(permanent, R2_PUBLIC_URL), temporaryKey: upload.objectKey };
 	},
-	(effect, _tx, userId, uploadId) => logErrors(effect, "StorageService.promoteStagedAvatar", { userId, uploadId })
+	(effect, _tx, userId, uploadId) => withErrorContext(effect, "StorageService.promoteStagedAvatar", { userId, uploadId })
 );
 
 /**
@@ -526,7 +526,7 @@ export const promoteNoteImages = Effect.fn("StorageService.promoteNoteImages")(
 			temporaryKeys: pending.map((upload) => upload.from)
 		} satisfies PromotedNoteImages;
 	},
-	(effect, _tx, userId, logId) => logErrors(effect, "StorageService.promoteNoteImages", { userId, logId })
+	(effect, _tx, userId, logId) => withErrorContext(effect, "StorageService.promoteNoteImages", { userId, logId })
 );
 
 const signPut = Effect.fn("StorageService.signPut")(function* (key: string, contentType: StoredImageContentType, bytes: number) {
@@ -662,7 +662,7 @@ export class StorageService extends Context.Service<StorageService>()("StorageSe
 
 				yield* purgePendingObjects();
 			},
-			(effect, tmpKeys) => logErrors(effect, "StorageService.cleanupAfterSave", { tmpKeys })
+			(effect, tmpKeys) => withErrorContext(effect, "StorageService.cleanupAfterSave", { tmpKeys })
 		);
 
 		const abandonStagedObject = Effect.fn("StorageService.abandonStagedObject")(
@@ -676,7 +676,7 @@ export class StorageService extends Context.Service<StorageService>()("StorageSe
 				);
 				yield* purgePendingObjects();
 			},
-			(effect, userId, key) => logErrors(effect, "StorageService.abandonStagedObject", { userId, key })
+			(effect, userId, key) => withErrorContext(effect, "StorageService.abandonStagedObject", { userId, key })
 		);
 
 		return {
@@ -685,7 +685,7 @@ export class StorageService extends Context.Service<StorageService>()("StorageSe
 				function* (userId: UserId) {
 					return yield* imageStorageUsage(db, userId);
 				},
-				(effect, userId) => logErrors(effect, "StorageService.imageUsage", { userId })
+				(effect, userId) => withErrorContext(effect, "StorageService.imageUsage", { userId })
 			),
 
 			/**
@@ -956,7 +956,7 @@ export class StorageService extends Context.Service<StorageService>()("StorageSe
 					const items = yield* listPendingDeletions(db);
 					return { bucket: R2_BUCKET, items };
 				},
-				(effect) => logErrors(effect, "StorageService.getPendingDeletionQueue", {})
+				(effect) => withErrorContext(effect, "StorageService.getPendingDeletionQueue", {})
 			),
 
 			retryPendingDeletion: Effect.fn("StorageService.retryPendingDeletion")(
@@ -977,7 +977,7 @@ export class StorageService extends Context.Service<StorageService>()("StorageSe
 					}
 					return outcome;
 				},
-				(effect, objectKey) => logErrors(effect, "StorageService.retryPendingDeletion", { objectKey })
+				(effect, objectKey) => withErrorContext(effect, "StorageService.retryPendingDeletion", { objectKey })
 			),
 
 			removePendingDeletion: Effect.fn("StorageService.removePendingDeletion")(
@@ -997,7 +997,7 @@ export class StorageService extends Context.Service<StorageService>()("StorageSe
 					});
 					return { removed };
 				},
-				(effect, objectKey) => logErrors(effect, "StorageService.removePendingDeletion", { objectKey })
+				(effect, objectKey) => withErrorContext(effect, "StorageService.removePendingDeletion", { objectKey })
 			),
 
 			/**
@@ -1032,7 +1032,7 @@ export class StorageService extends Context.Service<StorageService>()("StorageSe
 						orphans: summary.orphans
 					};
 				},
-				(effect, adminUserId) => logErrors(effect, "StorageService.scanOrphanedObjects", { adminUserId })
+				(effect, adminUserId) => withErrorContext(effect, "StorageService.scanOrphanedObjects", { adminUserId })
 			),
 
 			/**
@@ -1097,7 +1097,7 @@ export class StorageService extends Context.Service<StorageService>()("StorageSe
 					return { bucket: R2_BUCKET, ...result };
 				},
 				(effect, adminUserId, input) =>
-					logErrors(effect, "StorageService.deleteOrphanedObjects", {
+					withErrorContext(effect, "StorageService.deleteOrphanedObjects", {
 						adminUserId,
 						keyCount: input.keys.length
 					})
@@ -1119,7 +1119,7 @@ export class StorageService extends Context.Service<StorageService>()("StorageSe
 					}
 					return [...keys];
 				},
-				(effect, userId) => logErrors(effect, "StorageService.listOwnedImageKeys", { userId })
+				(effect, userId) => withErrorContext(effect, "StorageService.listOwnedImageKeys", { userId })
 			),
 
 			abandonStagedObject

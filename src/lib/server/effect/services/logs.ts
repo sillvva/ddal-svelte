@@ -22,7 +22,7 @@ import {
 	type Transaction
 } from "#lib/server/db/index.js";
 import { characters, dungeonMasters, logs, magicItems, storyAwards } from "#lib/server/db/schema.js";
-import { logErrors, logResults, serializeError, type ErrorOptions, type ErrorParams } from "#lib/server/effect/errors.js";
+import { withErrorContext, logResults, serializeError, type ErrorOptions, type ErrorParams } from "#lib/server/effect/errors.js";
 import { AppLog } from "#lib/server/effect/logging.js";
 import { syncLogImages } from "#lib/server/images/note-db.js";
 import { lockPortraitUser } from "#lib/server/images/portrait-db.js";
@@ -164,7 +164,7 @@ const getCharacterLog = Effect.fn("LogService.get.one")(
 			})
 		).pipe(Effect.map((log) => log && parseLog(log)));
 	},
-	(effect, logId, userId) => logErrors(effect, "LogService.get.one", { logId, userId })
+	(effect, logId, userId) => withErrorContext(effect, "LogService.get.one", { logId, userId })
 );
 
 const getDMLogs = Effect.fn("LogService.get.dm")(
@@ -185,7 +185,7 @@ const getDMLogs = Effect.fn("LogService.get.dm")(
 
 		return dmLogs;
 	},
-	(effect, userId) => logErrors(effect, "LogService.get.dm", { userId })
+	(effect, userId) => withErrorContext(effect, "LogService.get.dm", { userId })
 );
 
 const getAllLogs = Effect.fn("LogService.get.all")(
@@ -202,7 +202,7 @@ const getAllLogs = Effect.fn("LogService.get.all")(
 			})
 		);
 	},
-	(effect, userId) => logErrors(effect, "LogService.get.all", { userId })
+	(effect, userId) => withErrorContext(effect, "LogService.get.all", { userId })
 );
 
 const validateLogDM = Effect.fn("validateLogDM")(function* (log: LogSchema, user: LocalsUser) {
@@ -262,7 +262,7 @@ const upsertLogDM = Effect.fn("upsertLogDM")(
 			)
 		);
 	},
-	(effect, tx, log, user) => logErrors(effect, "upsertLogDM", { logId: log.id, userId: user.id, log })
+	(effect, tx, log, user) => withErrorContext(effect, "upsertLogDM", { logId: log.id, userId: user.id, log })
 );
 
 const upsertLog = Effect.fn("upsertLog")(
@@ -332,7 +332,7 @@ const upsertLog = Effect.fn("upsertLog")(
 			)
 		);
 	},
-	(effect, tx, log, user) => logErrors(effect, "upsertLog", { logId: log.id, userId: user.id, log })
+	(effect, tx, log, user) => withErrorContext(effect, "upsertLog", { logId: log.id, userId: user.id, log })
 );
 
 export const addMissingTimeZones = Effect.fn("addMissingTimeZones")(
@@ -366,7 +366,7 @@ export const addMissingTimeZones = Effect.fn("addMissingTimeZones")(
 			});
 		}
 	},
-	(effect, tx, timezone, logRecords) => logErrors(effect, "addMissingTimeZones", { timezone, logRecords })
+	(effect, tx, timezone, logRecords) => withErrorContext(effect, "addMissingTimeZones", { timezone, logRecords })
 );
 
 interface CRUDItemParams {
@@ -479,19 +479,19 @@ export class LogService extends Context.Service<LogService>()("LogService", {
 					function* (logId: LogId, userId: UserId) {
 						return yield* getCharacterLog(logId, userId, db);
 					},
-					(effect, logId, userId) => logErrors(effect, "LogService.get.one", { logId, userId })
+					(effect, logId, userId) => withErrorContext(effect, "LogService.get.one", { logId, userId })
 				),
 				dm: Effect.fn("LogService.get.dm")(
 					function* (userId) {
 						return yield* getDMLogs(userId, db);
 					},
-					(effect, userId) => logErrors(effect, "LogService.get.dm", { userId })
+					(effect, userId) => withErrorContext(effect, "LogService.get.dm", { userId })
 				),
 				all: Effect.fn("LogService.get.all")(
 					function* (userId) {
 						return yield* getAllLogs(userId, db);
 					},
-					(effect, userId) => logErrors(effect, "LogService.get.all", { userId })
+					(effect, userId) => withErrorContext(effect, "LogService.get.all", { userId })
 				)
 			},
 

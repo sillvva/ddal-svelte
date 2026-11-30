@@ -4,9 +4,9 @@ import { Cause, Effect } from "effect";
 import * as v from "valibot";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { debugMock, errorMock } = vi.hoisted(() => ({
-	debugMock: vi.fn<(message: string, extra?: Record<string, unknown>) => Effect.Effect<void>>(() => Effect.void),
-	errorMock: vi.fn<(message: string, extra?: Record<string, unknown>) => Effect.Effect<void>>(() => Effect.void)
+const { warnMock, errorMock } = vi.hoisted(() => ({
+	warnMock: vi.fn<(message: string, context?: Record<string, unknown>) => Effect.Effect<void>>(() => Effect.void),
+	errorMock: vi.fn<(message: string, context?: Record<string, unknown>) => Effect.Effect<void>>(() => Effect.void)
 }));
 
 vi.mock("$app/server", () => ({
@@ -28,7 +28,8 @@ vi.mock("#lib/factories.svelte", () => ({
 vi.mock("./logging", () => ({
 	AppLog: {
 		info: vi.fn(() => Effect.void),
-		debug: debugMock,
+		warn: warnMock,
+		debug: vi.fn(() => Effect.void),
 		error: errorMock
 	}
 }));
@@ -45,6 +46,7 @@ vi.mock("./services/log-drafts", () => ({ LogDraftService: { layer: {} } }));
 vi.mock("./services/logs", () => ({ LogService: { layer: {} } }));
 vi.mock("./services/storage", () => ({ StorageService: { layer: {} } }));
 
+import { FailedError, withErrorContext } from "./errors";
 import { handleCause, stripIssueInput } from "./runtime";
 import { InvalidSchemaError } from "./util";
 
@@ -116,11 +118,11 @@ describe("stripIssueInput", () => {
 
 describe("handleCause validation error logging", () => {
 	beforeEach(() => {
-		debugMock.mockClear();
+		warnMock.mockClear();
 		errorMock.mockClear();
 	});
 
-	it("hoists root input to extra.input, strips input from issues and paths, and keeps the original ValidationError defect", () => {
+	it("hoists root input to context.input, strips input from issues and paths, and keeps the original ValidationError defect", () => {
 		const payload = { level: 1, gold: -50 };
 		const schema = v.pipe(
 			v.object({
@@ -146,10 +148,10 @@ describe("handleCause validation error logging", () => {
 		expect(isKitValidationError(failure.defect)).toBe(true);
 		expect(failure.defect).toBe(validationError);
 
-		expect(debugMock).toHaveBeenCalledTimes(1);
+		expect(warnMock).toHaveBeenCalledTimes(1);
 		expect(errorMock).not.toHaveBeenCalled();
 
-		const [, loggedExtra] = debugMock.mock.calls[0] ?? [];
+		const [, loggedExtra] = warnMock.mock.calls[0] ?? [];
 		expect(loggedExtra).toBeDefined();
 		expect(loggedExtra?.input).toEqual(payload);
 
@@ -177,7 +179,7 @@ describe("handleCause validation error logging", () => {
 		const validationError = captureValidationError(...issues);
 		handleCause(Cause.die(validationError), "logs.forms.saveCharacter");
 
-		const [, loggedExtra] = debugMock.mock.calls[0] ?? [];
+		const [, loggedExtra] = warnMock.mock.calls[0] ?? [];
 		expect(loggedExtra?.input).toEqual(payload);
 
 		const loggedDefect = loggedExtra?.defect as {
@@ -189,16 +191,16 @@ describe("handleCause validation error logging", () => {
 		}
 	});
 
-	it("omits extra.input when a ValidationError has no input on its issues", () => {
+	it("omits context.input when a ValidationError has no input on its issues", () => {
 		const validationError = captureValidationError("User is banned");
 		handleCause(Cause.die(validationError), "admin.forms.ban");
 
-		const [, loggedExtra] = debugMock.mock.calls[0] ?? [];
+		const [, loggedExtra] = warnMock.mock.calls[0] ?? [];
 		expect(loggedExtra).toBeDefined();
 		expect("input" in (loggedExtra ?? {})).toBe(false);
 	});
 
-	it("keeps extra.input and strips input from issues and paths for InvalidSchemaError", () => {
+	it("keeps context.input and strips input from issues and paths for InvalidSchemaError", () => {
 		const payload = { level: 1 };
 		const schema = v.pipe(
 			v.object({ level: v.number() }),
@@ -212,8 +214,8 @@ describe("handleCause validation error logging", () => {
 		const schemaError = new InvalidSchemaError(payload, "Invalid level", issues);
 		handleCause(Cause.fail(schemaError), "logs.forms.saveCharacter");
 
-		expect(debugMock).toHaveBeenCalledTimes(1);
-		const [, loggedExtra] = debugMock.mock.calls[0] ?? [];
+		expect(warnMock).toHaveBeenCalledTimes(1);
+		const [, loggedExtra] = warnMock.mock.calls[0] ?? [];
 		expect(loggedExtra?.input).toEqual(payload);
 
 		const loggedIssues = loggedExtra?.issues as Array<Record<string, unknown> & { path?: Array<Record<string, unknown>> }>;
@@ -221,5 +223,32 @@ describe("handleCause validation error logging", () => {
 		expect(loggedIssues[0]).not.toHaveProperty("input");
 		expect(loggedIssues[0]?.path?.[0]).not.toHaveProperty("input");
 		expect(loggedIssues[0]?.path?.[0]).toMatchObject({ key: "level", value: 1 });
+	});
+
+	it("includes service name and error context from withErrorContext in handleCause logs without leaking it onto failure", async () => {
+		const data = { id: "char_1", name: "Aria" };
+		const err = new FailedError("save character");
+		const exit = await Effect.runPromiseExit(
+			withErrorContext(Effect.fail(err), "CharacterService.save", { data, userId: "user_1" })
+		);
+
+		expect(exit._tag).toBe("Failure");
+		if (exit._tag !== "Failure") return;
+
+		errorMock.mockClear();
+		const failure = handleCause(exit.cause, "characters.forms.save");
+
+		expect(errorMock).toHaveBeenCalledTimes(1);
+		const [, loggedExtra] = errorMock.mock.calls[0] ?? [];
+		expect(loggedExtra).toMatchObject({
+			remote: "characters.forms.save",
+			service: "CharacterService.save",
+			status: 500,
+			data,
+			userId: "user_1"
+		});
+		expect(failure).not.toHaveProperty("service");
+		expect(failure).not.toHaveProperty("data");
+		expect(failure).not.toHaveProperty("userId");
 	});
 });

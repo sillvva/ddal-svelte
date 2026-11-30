@@ -2,7 +2,7 @@ import type { DungeonMasterFormSchema, DungeonMasterId, LocalsUser, UserId } fro
 import { userDMLogIncludes } from "#lib/server/db/includes.js";
 import { DBService, runQuery, type InferQueryResult, type Transaction } from "#lib/server/db/index.js";
 import { dungeonMasters, type DungeonMaster } from "#lib/server/db/schema.js";
-import { logErrors, logResults, type ErrorOptions, type ErrorParams } from "#lib/server/effect/errors.js";
+import { withErrorContext, logResults, type ErrorOptions, type ErrorParams } from "#lib/server/effect/errors.js";
 import { isTupleOf, sorter } from "@sillvva/utils";
 import { and, EmptyFilter, eq } from "drizzle-orm";
 import { Context, Data, Effect, Layer } from "effect";
@@ -49,7 +49,7 @@ export class DMService extends Context.Service<DMService>()("DMService", {
 					})
 				).pipe(Effect.flatMap((dm) => (dm ? Effect.succeed(dm) : Effect.fail(new DMNotFoundError()))));
 			},
-			(effect, dmId, userId, includeLogs?) => logErrors(effect, "DMService.get.one", { dmId, userId, includeLogs })
+			(effect, dmId, userId, includeLogs?) => withErrorContext(effect, "DMService.get.one", { dmId, userId, includeLogs })
 		);
 
 		const getAll = Effect.fn("DMService.get.all")(
@@ -73,7 +73,7 @@ export class DMService extends Context.Service<DMService>()("DMService", {
 					Effect.flatMap((dms) => (!dms[0]?.isUser ? addUserDM(user, dms) : Effect.succeed(dms)))
 				);
 			},
-			(effect, user, includeLogs?) => logErrors(effect, "DMService.get.all", { user, includeLogs })
+			(effect, user, includeLogs?) => withErrorContext(effect, "DMService.get.all", { user, includeLogs })
 		);
 
 		const fuzzySearch = Effect.fn("DMService.get.fuzzySearch")(
@@ -93,7 +93,7 @@ export class DMService extends Context.Service<DMService>()("DMService", {
 				);
 			},
 			(effect, userId, isUser, dm) =>
-				logErrors(effect, "DMService.get.fuzzySearch", {
+				withErrorContext(effect, "DMService.get.fuzzySearch", {
 					userId,
 					...(isUser ? { isUser } : { name: dm.name.trim() || undefined, DCI: dm.DCI || undefined })
 				})

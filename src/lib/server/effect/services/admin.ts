@@ -7,7 +7,7 @@ import { characterIncludes } from "#lib/server/db/includes.js";
 import { DBService, runQuery, type Filter, type Transaction, type TRSchema } from "#lib/server/db/index.js";
 import type { relations } from "#lib/server/db/relations.js";
 import { appLogs, type InsertAppLog } from "#lib/server/db/schema.js";
-import { logErrors, type ErrorParams } from "#lib/server/effect/errors.js";
+import { withErrorContext, type ErrorParams } from "#lib/server/effect/errors.js";
 import { DrizzleSearchParser } from "@sillvva/search/drizzle";
 import { isDefined, isTupleOf, sorter } from "@sillvva/utils";
 import { count, EmptyFilter, eq, relationsFilterToSQL, SQL, sql, type AnyTableFilter } from "drizzle-orm";
@@ -65,7 +65,7 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 							})
 						).pipe(Effect.flatMap((user) => (user ? Effect.succeed(user) : Effect.fail(new UserNotFoundError()))));
 					},
-					(effect, userId) => logErrors(effect, "AdminService.get.user", { userId })
+					(effect, userId) => withErrorContext(effect, "AdminService.get.user", { userId })
 				),
 				users: Effect.fn("AdminService.get.users")(
 					function* () {
@@ -91,7 +91,7 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 							})
 						).pipe(Effect.map((users) => users.sort((a, b) => sorter(a.name.toLowerCase(), b.name.toLowerCase()))));
 					},
-					(effect) => logErrors(effect, "AdminService.get.users", {})
+					(effect) => withErrorContext(effect, "AdminService.get.users", {})
 				),
 				/**
 				 * Profile, linked providers, passkeys, characters and sessions for the admin user page.
@@ -187,7 +187,7 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 							}))
 						};
 					},
-					(effect, userId) => logErrors(effect, "AdminService.get.userDetail", { userId })
+					(effect, userId) => withErrorContext(effect, "AdminService.get.userDetail", { userId })
 				),
 				/** The stored token is needed to call better-auth's revoke API, so it stays on the server. Scoped to the user so an id cannot reach another account's session. */
 				userSession: Effect.fn("AdminService.get.userSession")(
@@ -203,7 +203,7 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 						);
 						return found ?? (yield* new SessionNotFoundError());
 					},
-					(effect, userId, sessionId) => logErrors(effect, "AdminService.get.userSession", { userId, sessionId })
+					(effect, userId, sessionId) => withErrorContext(effect, "AdminService.get.userSession", { userId, sessionId })
 				),
 				logs: Effect.fn("AdminService.get.logs")(
 					function* (search: string = "", options: { page?: number; pageSize?: number } = {}) {
@@ -249,7 +249,7 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 							pagination: { page, pageSize, total, totalPages }
 						};
 					},
-					(effect, search, options) => logErrors(effect, "AdminService.get.logs", { search, ...options })
+					(effect, search, options) => withErrorContext(effect, "AdminService.get.logs", { search, ...options })
 				)
 			},
 
@@ -310,7 +310,7 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 						Effect.flatMap((logs) => (isTupleOf(logs, 1) ? Effect.succeed(logs[0]) : Effect.fail(new DeleteLogError())))
 					);
 				},
-				(effect, logId) => logErrors(effect, "AdminService.deleteLog", { logId })
+				(effect, logId) => withErrorContext(effect, "AdminService.deleteLog", { logId })
 			)
 		};
 	})()
