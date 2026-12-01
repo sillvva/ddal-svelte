@@ -22,7 +22,7 @@ import {
 	type Transaction
 } from "#lib/server/db/index.js";
 import { characters, dungeonMasters, logs, magicItems, storyAwards } from "#lib/server/db/schema.js";
-import { withErrorContext, logResults, serializeError, type ErrorOptions, type ErrorParams } from "#lib/server/effect/errors.js";
+import { logResults, serializeError, withErrorContext, type ErrorOptions, type ErrorParams } from "#lib/server/effect/errors.js";
 import { AppLog } from "#lib/server/effect/logging.js";
 import { syncLogImages } from "#lib/server/images/note-db.js";
 import { lockPortraitUser } from "#lib/server/images/portrait-db.js";
@@ -339,27 +339,17 @@ export const addMissingTimeZones = Effect.fn("addMissingTimeZones")(
 	function* (tx: Database | Transaction, timezone: string, logRecords: Pick<FullLogData, "id" | "timezone">[]) {
 		const logsWithoutTimeZone = logRecords.filter((log) => log.timezone === null);
 		if (logsWithoutTimeZone.length > 0) {
-			const batchSize = 200;
-			const effects = [];
-
-			for (let i = 0; i < logsWithoutTimeZone.length; i += batchSize) {
-				const batch = logsWithoutTimeZone.slice(i, i + batchSize);
-				effects.push(
-					runQuery(
-						tx
-							.update(logs)
-							.set({ timezone })
-							.where(
-								inArray(
-									logs.id,
-									batch.map((log) => log.id)
-								)
-							)
+			yield* runQuery(
+				tx
+					.update(logs)
+					.set({ timezone })
+					.where(
+						inArray(
+							logs.id,
+							logRecords.map((log) => log.id)
+						)
 					)
-				);
-			}
-
-			yield* Effect.all(effects, { concurrency: 5 });
+			);
 
 			logRecords.forEach((log) => {
 				log.timezone ||= timezone;
