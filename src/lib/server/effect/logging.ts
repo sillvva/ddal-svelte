@@ -1,4 +1,4 @@
-import type { UserId } from "#lib/schemas.js";
+import type { Annotations } from "#lib/schemas.js";
 import { dev } from "$app/env";
 import { LOG_LEVEL } from "$app/env/public";
 import { getRequestEvent } from "$app/server";
@@ -6,16 +6,6 @@ import { omit } from "@sillvva/utils";
 import chalk from "chalk";
 import { Console, Effect, Layer, LogLevel, Logger, References } from "effect";
 import { AdminService } from "./services/admin";
-
-export type Annotations = {
-	userId?: UserId | undefined;
-	username?: string | undefined;
-	impersonatedBy?: UserId | null;
-	routeId: string | null;
-	remote?: string;
-	params?: Partial<Record<string, string>>;
-	context: Record<string, unknown>;
-};
 
 const dbLogLevel = {
 	All: "ALL",
