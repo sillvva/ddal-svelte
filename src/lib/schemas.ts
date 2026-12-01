@@ -683,10 +683,12 @@ export const appLogSchema = v.object({
 	label: v.string(),
 	level: v.picklist(["ALL", "FATAL", "ERROR", "WARN", "INFO", "DEBUG", "TRACE", "OFF"]),
 	annotations: v.object({
-		routeId: v.nullable(v.string()),
-		params: v.record(v.string(), v.optional(v.string())),
 		userId: v.optional(userIdSchema),
 		username: v.optional(v.string()),
+		impersonatedBy: v.optional(v.nullable(userIdSchema)),
+		routeId: v.nullable(v.string()),
+		remote: v.optional(v.string()),
+		params: v.record(v.string(), v.optional(v.string())),
 		context: v.record(v.string(), v.unknown())
 	}),
 	timestamp: v.date()
