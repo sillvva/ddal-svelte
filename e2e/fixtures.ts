@@ -1,14 +1,28 @@
 import { test as base, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { userIdForSessionCookies } from "./cleanup-users.ts";
 import { setUserRole } from "./db.ts";
-import { assertLocalE2E } from "./env.ts";
+import { assertLocalE2E, localBaseURL } from "./env.ts";
 import { rememberUser } from "./state.ts";
 import { acceptDialogs, installPasskeyAuthenticator, settleNavigations } from "./ui.ts";
+
+export type E2ELogLevel = "none" | "debug" | "info" | "error";
+
+const E2E_LOG_LEVEL_HEADER = "x-e2e-log-level";
+
+export interface SessionOptions {
+	/**
+	 * App logging (`AppLog`) is disabled by default during e2e tests.
+	 * Pass `true` (enables `"debug"`) or a specific level when the test exercises server logging.
+	 */
+	logging?: boolean | E2ELogLevel;
+}
 
 export interface Session {
 	context: BrowserContext;
 	page: Page;
 	dialogs: ReturnType<typeof acceptDialogs>;
+	/** Toggle `AppLog` for subsequent same-origin requests in this session. */
+	setLogging(logging: boolean | E2ELogLevel): void;
 }
 
 export interface TestUser extends Session {
@@ -17,7 +31,7 @@ export interface TestUser extends Session {
 	email: string;
 }
 
-export interface SignUpOptions {
+export interface SignUpOptions extends SessionOptions {
 	/** Added to the username, so failures name the user. Lowercase letters only. */
 	label?: string;
 	/** Leave the account on `/onboarding`. */
@@ -34,19 +48,41 @@ export function uniqueStamp() {
 	return `${Date.now().toString(36)}${sequence.toString(36)}`;
 }
 
+function resolveSessionLogLevel(logging?: boolean | E2ELogLevel): E2ELogLevel {
+	if (logging === true) return "debug";
+	if (logging === false || logging === undefined) return "none";
+	return logging;
+}
+
 /** A browser context with no account, like a logged-out visitor. */
-export async function openSession(browser: Browser): Promise<Session> {
+export async function openSession(browser: Browser, options: SessionOptions = {}): Promise<Session> {
 	assertLocalE2E(process.env);
+	const appOrigin = new URL(localBaseURL()).origin;
 	const context = await browser.newContext();
+	let logLevel = resolveSessionLogLevel(options.logging);
+	await context.route(
+		(url) => url.origin === appOrigin,
+		async (route) => {
+			const headers = { ...route.request().headers(), [E2E_LOG_LEVEL_HEADER]: logLevel };
+			await route.fallback({ headers });
+		}
+	);
 	const page = await context.newPage();
 	settleNavigations(page);
 	const dialogs = acceptDialogs(page);
-	return { context, page, dialogs };
+	return {
+		context,
+		page,
+		dialogs,
+		setLogging(logging) {
+			logLevel = resolveSessionLogLevel(logging);
+		}
+	};
 }
 
 /** Signs up a new account with its own context and virtual passkey. */
 export async function signUpUser(browser: Browser, options: SignUpOptions = {}): Promise<TestUser> {
-	const session = await openSession(browser);
+	const session = await openSession(browser, { logging: options.logging });
 	const { context, page } = session;
 	await installPasskeyAuthenticator(context);
 
@@ -76,7 +112,7 @@ export async function finishOnboarding(page: Page, handle: string, email: string
 
 interface Users {
 	signUp(options?: SignUpOptions): Promise<TestUser>;
-	visitor(): Promise<Session>;
+	visitor(options?: SessionOptions): Promise<Session>;
 }
 
 /** `users` contexts close when the test ends. Accounts are removed by the global teardown. */
@@ -89,8 +125,8 @@ export const test = base.extend<{ users: Users }>({
 				sessions.push(user);
 				return user;
 			},
-			async visitor() {
-				const session = await openSession(browser);
+			async visitor(options) {
+				const session = await openSession(browser, options);
 				sessions.push(session);
 				return session;
 			}

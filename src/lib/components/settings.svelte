@@ -237,10 +237,10 @@
 					{#snippet failed()}
 						<p class="mb-4 text-xs text-neutral-500">Storage usage is unavailable.</p>
 					{/snippet}
-					{@const storage = await API.images.queries.storage()}
+					{const storage = $derived(await API.images.queries.storage())}
 					{#if storage.quotaBytes !== null}
-						{@const usage = imageStorageView({ ...storage, quotaBytes: storage.quotaBytes })}
-						{@const colors = {
+						{const usage = $derived(imageStorageView({ ...storage, quotaBytes: storage.quotaBytes }))}
+						{const colors = {
 							primary: {
 								portraits: "bg-blue-900",
 								notes: "bg-blue-600"

@@ -190,7 +190,7 @@ export async function insertAppLogs(label: string, ages: readonly number[]) {
 					${ids[index] ?? ""},
 					${label},
 					'INFO',
-					'{"routeId": null, "extra": {}}'::jsonb,
+					'{"routeId": null, "context": {}}'::jsonb,
 					(now() at time zone 'utc') - ${`${ageMs} milliseconds`}::interval
 				)
 			`;

@@ -31,16 +31,27 @@ export async function installPasskeyAuthenticator(context: BrowserContext) {
 /**
  * Vite serves the client as deferred modules, so a locator can be visible in the
  * server-rendered HTML before Svelte has attached event handlers. Clicks in that
- * window do nothing. `window.__svelte` is created by an inline script before those
- * handlers exist. Svelte 5 marks a hydrated element with an `events` symbol once
- * the handler is actually attached.
+ * window do nothing, and mutating form inputs before async page boundaries finish
+ * hydrating can crash mid-hydration components (such as Bits UI's DatePicker).
+ * Svelte 5 marks a hydrated element with an `events` symbol once handlers attach.
+ * Wait for the layout plus any `<RemoteForm>`, DatePicker segments, and Combobox
+ * inputs inside `<main>` (which hydrate behind their own `await` boundaries).
  */
 export async function waitForHydration(page: Page) {
 	await page.waitForFunction(
-		() =>
-			[...document.querySelectorAll("button, a, input, select, textarea")].some((element) =>
-				Object.getOwnPropertySymbols(element).some((symbol) => symbol.description === "events")
-			),
+		() => {
+			const hasEvents = (element: Element) =>
+				Object.getOwnPropertySymbols(element).some((symbol) => symbol.description === "events");
+			const anyHydrated = [...document.querySelectorAll("button, a, input, select, textarea")].some(hasEvents);
+			if (!anyHydrated) return false;
+			const remoteForms = [...document.querySelectorAll("main form")].filter((form) => form.querySelector("fieldset"));
+			if (!remoteForms.every((form) => form.hasAttribute("data-hydrated"))) return false;
+			const segments = [...document.querySelectorAll("main [data-segment]:not([data-segment='literal'])")];
+			if (segments.length > 0 && !segments.some(hasEvents)) return false;
+			const comboboxes = [...document.querySelectorAll("main [role='combobox']")];
+			if (comboboxes.length > 0 && !comboboxes.every(hasEvents)) return false;
+			return true;
+		},
 		undefined,
 		{ timeout: 30_000 }
 	);

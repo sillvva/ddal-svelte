@@ -11,6 +11,12 @@ export interface ErrorParams {
 	[key: string]: unknown;
 }
 
+export interface ErrorOptions {
+	status?: NumericRange<300, 599>;
+	cause?: unknown;
+	[key: string]: unknown;
+}
+
 export interface ErrorClass {
 	new (...args: unknown[]): { _tag: string } & ErrorParams;
 }
@@ -29,22 +35,60 @@ export function isTaggedError(error: unknown): error is InstanceType<ErrorClass>
 	);
 }
 
-export function logErrors<A, E extends { readonly message: string }, R>(
-	effect: Effect.Effect<A, E, R>,
-	label: string,
-	context: Record<string, unknown>
-) {
-	return effect.pipe(
-		Effect.tapError((error) => AppLog.error(label, { ...context, message: error.message, error: serializeError(error) }))
+export function isRedirectStatus(error: unknown): boolean {
+	return (
+		typeof error === "object" &&
+		error !== null &&
+		"status" in error &&
+		typeof error.status === "number" &&
+		error.status >= 300 &&
+		error.status < 400
 	);
 }
 
-export function logResults<A, E extends { readonly message: string }, R>(
+export function isUserError(error: unknown): boolean {
+	return (
+		typeof error === "object" &&
+		error !== null &&
+		"status" in error &&
+		typeof error.status === "number" &&
+		error.status >= 400 &&
+		error.status < 500
+	);
+}
+
+const errorContext = new WeakMap<object, Record<string, unknown>>();
+
+export function attachErrorContext(error: unknown, context: Record<string, unknown>) {
+	if (typeof error !== "object" || error === null) return;
+	const existing = errorContext.get(error);
+	errorContext.set(error, existing ? { ...existing, ...context } : { ...context });
+}
+
+export function getErrorContext(error: unknown): Record<string, unknown> | undefined {
+	if (typeof error !== "object" || error === null) return undefined;
+	return errorContext.get(error);
+}
+
+export function withErrorContext<A, E, R>(
+	effect: Effect.Effect<A, E, R>,
+	service: string,
+	context: Record<string, unknown> = {}
+) {
+	return effect.pipe(
+		Effect.tapError((error) => {
+			attachErrorContext(error, { service, ...context });
+			return Effect.void;
+		})
+	);
+}
+
+export function logResults<A, E, R>(
 	effect: Effect.Effect<A, E, R>,
 	label: string,
 	context: Record<string, unknown>
 ) {
-	return logErrors(effect, label, context).pipe(Effect.tap((result) => AppLog.debug(label, { result, ...context })));
+	return withErrorContext(effect, label, context).pipe(Effect.tap((result) => AppLog.info(label, { result, ...context })));
 }
 
 export class FailedError extends Data.TaggedError("FailedError")<ErrorParams> {
@@ -117,7 +161,7 @@ const SENSITIVE_TEXT: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 /**
- * Plain JSON value for an error stored in `AppLog` extra.
+ * Plain JSON value for an error stored in `AppLog` context.
  *
  * Drizzle persists annotations with `JSON.stringify`. That drops non-enumerable
  * `message` and `stack` on `Error`, and Effect's `toJSON` keeps `message` but

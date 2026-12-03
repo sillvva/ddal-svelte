@@ -1,5 +1,6 @@
 import type { ProviderId } from "#lib/constants.js";
 import type {
+	Annotations,
 	AppLogId,
 	CharacterId,
 	DungeonMasterId,
@@ -11,7 +12,6 @@ import type {
 	PasskeyId,
 	UserId
 } from "#lib/schemas.js";
-import type { Annotations } from "#lib/server/effect/logging.js";
 import { eq, isNotNull } from "drizzle-orm";
 import * as pg from "drizzle-orm/pg-core";
 import { v7 } from "uuid";

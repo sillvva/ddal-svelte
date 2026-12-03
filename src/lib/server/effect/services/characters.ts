@@ -11,7 +11,7 @@ import {
 	type Transaction
 } from "#lib/server/db/index.js";
 import { characters, logs } from "#lib/server/db/schema.js";
-import { logErrors, logResults, serializeError, type ErrorParams } from "#lib/server/effect/errors.js";
+import { logResults, serializeError, withErrorContext, type ErrorOptions, type ErrorParams } from "#lib/server/effect/errors.js";
 import { AppLog } from "#lib/server/effect/logging.js";
 import { ImageUploadError } from "#lib/server/images/errors.js";
 import {
@@ -37,8 +37,8 @@ export class CharacterNotFoundError extends Data.TaggedError("CharacterNotFoundE
 }
 
 export class SaveCharacterError extends Data.TaggedError("SaveCharacterError")<ErrorParams> {
-	constructor(message: string, err?: unknown) {
-		super({ message, status: 404, cause: err });
+	constructor(message: string, { status = 500, ...rest }: ErrorOptions = {}) {
+		super({ message, status, ...rest });
 	}
 }
 
@@ -79,7 +79,8 @@ export class CharacterService extends Context.Service<CharacterService>()("Chara
 							)
 						);
 					},
-					(effect, characterId, includeLogs?) => logErrors(effect, "CharacterService.get.one", { characterId, includeLogs })
+					(effect, characterId, includeLogs?) =>
+						withErrorContext(effect, "CharacterService.get.one", { characterId, includeLogs })
 				),
 
 				all: Effect.fn("CharacterService.get.all")(
@@ -107,7 +108,7 @@ export class CharacterService extends Context.Service<CharacterService>()("Chara
 
 						return characters;
 					},
-					(effect, userId, options?) => logErrors(effect, "CharacterService.get.all", { userId, ...options })
+					(effect, userId, options?) => withErrorContext(effect, "CharacterService.get.all", { userId, ...options })
 				),
 
 				select: Effect.fn("CharacterService.get.select")(
@@ -125,7 +126,7 @@ export class CharacterService extends Context.Service<CharacterService>()("Chara
 							})
 						);
 					},
-					(effect, userId) => logErrors(effect, "CharacterService.get.select", { userId })
+					(effect, userId) => withErrorContext(effect, "CharacterService.get.select", { userId })
 				)
 			},
 

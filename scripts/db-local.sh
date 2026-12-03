@@ -417,7 +417,32 @@ case "${1:-}" in
     dir=$(latest_backup)
     reset_schema
     echo "Restoring $dir/data.sql"
+    # Backups from before the `extra` -> `context` rename hold the old annotation shape, which the
+    # `applog_annotations_schema` check rejects. A temporary BEFORE INSERT trigger (it runs before
+    # check constraints) rewrites those rows while the data loads, and is dropped afterwards.
+    psql_in -q <<'SQL'
+create function public.restore_normalize_applog_annotations() returns trigger language plpgsql as $fn$
+begin
+	if not (new.annotations ? 'context') then
+		new.annotations := (new.annotations - 'extra')
+			|| jsonb_build_object('context', coalesce(new.annotations -> 'extra', '{}'::jsonb));
+	end if;
+	if not (new.annotations ? 'routeId') then
+		new.annotations := new.annotations || jsonb_build_object('routeId', null);
+	end if;
+	return new;
+end
+$fn$;
+create trigger restore_normalize_applog_annotations before insert on public.applog
+	for each row execute function public.restore_normalize_applog_annotations();
+-- Data dumps usually set session_replication_role = replica, which skips ordinary triggers.
+alter table public.applog enable always trigger restore_normalize_applog_annotations;
+SQL
     psql_in --single-transaction <"$dir/data.sql"
+    psql_in -q <<'SQL'
+drop trigger restore_normalize_applog_annotations on public.applog;
+drop function public.restore_normalize_applog_annotations();
+SQL
     ;;
   diff)
     shift

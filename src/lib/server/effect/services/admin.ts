@@ -1,15 +1,16 @@
 import { summarizeSessions } from "#lib/admin-user.js";
 import { PlaceholderName } from "#lib/constants.js";
 import { parseCharacter } from "#lib/entities.js";
+import { APP_LOGS_PAGE_SIZE } from "#lib/pagination.js";
 import type { AppLogId, UserId } from "#lib/schemas.js";
 import { characterIncludes } from "#lib/server/db/includes.js";
 import { DBService, runQuery, type Filter, type Transaction, type TRSchema } from "#lib/server/db/index.js";
 import type { relations } from "#lib/server/db/relations.js";
 import { appLogs, type InsertAppLog } from "#lib/server/db/schema.js";
-import { logErrors, type ErrorParams } from "#lib/server/effect/errors.js";
+import { withErrorContext, type ErrorParams } from "#lib/server/effect/errors.js";
 import { DrizzleSearchParser } from "@sillvva/search/drizzle";
 import { isDefined, isTupleOf, sorter } from "@sillvva/utils";
-import { EmptyFilter, eq, sql } from "drizzle-orm";
+import { count, EmptyFilter, eq, relationsFilterToSQL, SQL, sql, type AnyTableFilter } from "drizzle-orm";
 import { Context, Data, DateTime, Effect, Layer } from "effect";
 
 export class UserNotFoundError extends Data.TaggedError("UserNotFoundError")<ErrorParams> {
@@ -64,7 +65,7 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 							})
 						).pipe(Effect.flatMap((user) => (user ? Effect.succeed(user) : Effect.fail(new UserNotFoundError()))));
 					},
-					(effect, userId) => logErrors(effect, "AdminService.get.user", { userId })
+					(effect, userId) => withErrorContext(effect, "AdminService.get.user", { userId })
 				),
 				users: Effect.fn("AdminService.get.users")(
 					function* () {
@@ -90,7 +91,7 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 							})
 						).pipe(Effect.map((users) => users.sort((a, b) => sorter(a.name.toLowerCase(), b.name.toLowerCase()))));
 					},
-					(effect) => logErrors(effect, "AdminService.get.users", {})
+					(effect) => withErrorContext(effect, "AdminService.get.users", {})
 				),
 				/**
 				 * Profile, linked providers, passkeys, characters and sessions for the admin user page.
@@ -186,7 +187,7 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 							}))
 						};
 					},
-					(effect, userId) => logErrors(effect, "AdminService.get.userDetail", { userId })
+					(effect, userId) => withErrorContext(effect, "AdminService.get.userDetail", { userId })
 				),
 				/** The stored token is needed to call better-auth's revoke API, so it stays on the server. Scoped to the user so an id cannot reach another account's session. */
 				userSession: Effect.fn("AdminService.get.userSession")(
@@ -202,23 +203,53 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 						);
 						return found ?? (yield* new SessionNotFoundError());
 					},
-					(effect, userId, sessionId) => logErrors(effect, "AdminService.get.userSession", { userId, sessionId })
+					(effect, userId, sessionId) => withErrorContext(effect, "AdminService.get.userSession", { userId, sessionId })
 				),
 				logs: Effect.fn("AdminService.get.logs")(
-					function* (search: string = "") {
+					function* (search: string = "", options: { page?: number; pageSize?: number } = {}) {
+						const pageSize = Math.max(1, Math.min(100, Math.floor(options.pageSize ?? APP_LOGS_PAGE_SIZE)));
+						const requestedPage = Math.max(1, Math.floor(options.page ?? 1));
 						const { where, orderBy, metadata } = search.trim() ? logSearch.parse(search.trim()) : {};
+						const whereFilter = where ?? EmptyFilter;
+						const builtWhere = relationsFilterToSQL(
+							appLogs,
+							whereFilter === EmptyFilter ? EmptyFilter : (whereFilter as AnyTableFilter)
+						);
+						const whereSql = builtWhere.sql ? new SQL(builtWhere.sql) : undefined;
 
-						return yield* runQuery(
+						const countRows = yield* runQuery(db.select({ total: count() }).from(appLogs).where(whereSql));
+						const total = countRows[0]?.total ?? 0;
+						const totalPages = Math.max(1, Math.ceil(total / pageSize));
+						const page = Math.min(requestedPage, totalPages);
+
+						if (total === 0) {
+							return {
+								logs: [],
+								metadata,
+								pagination: { page, pageSize, total, totalPages }
+							};
+						}
+
+						const logs = yield* runQuery(
 							db.query.appLogs.findMany({
-								where: where ?? EmptyFilter,
+								where: whereFilter,
 								orderBy: {
 									...orderBy,
-									timestamp: "desc"
-								}
+									timestamp: "desc",
+									id: "desc"
+								},
+								limit: pageSize,
+								offset: (page - 1) * pageSize
 							})
-						).pipe(Effect.map((logs) => ({ logs, metadata })));
+						);
+
+						return {
+							logs,
+							metadata,
+							pagination: { page, pageSize, total, totalPages }
+						};
 					},
-					(effect, search) => logErrors(effect, "AdminService.get.logs", { search })
+					(effect, search, options) => withErrorContext(effect, "AdminService.get.logs", { search, ...options })
 				)
 			},
 
@@ -279,7 +310,7 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 						Effect.flatMap((logs) => (isTupleOf(logs, 1) ? Effect.succeed(logs[0]) : Effect.fail(new DeleteLogError())))
 					);
 				},
-				(effect, logId) => logErrors(effect, "AdminService.deleteLog", { logId })
+				(effect, logId) => withErrorContext(effect, "AdminService.deleteLog", { logId })
 			)
 		};
 	})()

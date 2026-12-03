@@ -22,7 +22,7 @@ import {
 	type Transaction
 } from "#lib/server/db/index.js";
 import { characters, dungeonMasters, logs, magicItems, storyAwards } from "#lib/server/db/schema.js";
-import { logErrors, logResults, serializeError, type ErrorParams } from "#lib/server/effect/errors.js";
+import { logResults, serializeError, withErrorContext, type ErrorOptions, type ErrorParams } from "#lib/server/effect/errors.js";
 import { AppLog } from "#lib/server/effect/logging.js";
 import { syncLogImages } from "#lib/server/images/note-db.js";
 import { lockPortraitUser } from "#lib/server/images/portrait-db.js";
@@ -41,8 +41,8 @@ export class LogNotFoundError extends Data.TaggedError("LogNotFoundError")<Error
 }
 
 export class SaveLogError extends Data.TaggedError("SaveLogError")<ErrorParams> {
-	constructor(message: string, err?: unknown) {
-		super({ message, status: 404, cause: err });
+	constructor(message: string, { status = 500, ...rest }: ErrorOptions = {}) {
+		super({ message, status, ...rest });
 	}
 }
 
@@ -148,59 +148,62 @@ const ownedLogSql = (db: Database | Transaction, userId: UserId) =>
 	);
 
 // Getters
-const getCharacterLog = Effect.fn("LogService.get.one")(function* (logId: LogId, userId: UserId, db: Database | Transaction) {
-	if (logId === "new") return undefined;
+const getCharacterLog = Effect.fn("LogService.get.one")(
+	function* (logId: LogId, userId: UserId, db: Database | Transaction) {
+		if (logId === "new") return undefined;
 
-	return yield* runQuery(
-		db.query.logs.findFirst({
-			with: extendedLogIncludes,
-			where: {
-				id: {
-					eq: logId
+		return yield* runQuery(
+			db.query.logs.findFirst({
+				with: extendedLogIncludes,
+				where: {
+					id: {
+						eq: logId
+					},
+					OR: [characterLogFilter(userId), dmLogFilter(userId)]
+				}
+			})
+		).pipe(Effect.map((log) => log && parseLog(log)));
+	},
+	(effect, logId, userId) => withErrorContext(effect, "LogService.get.one", { logId, userId })
+);
+
+const getDMLogs = Effect.fn("LogService.get.dm")(
+	function* (userId: UserId, db: Database | Transaction) {
+		const dmLogs = yield* runQuery(
+			db.query.logs.findMany({
+				with: extendedLogIncludes,
+				where: dmLogFilter(userId),
+				orderBy: {
+					date: "asc"
+				}
+			})
+		).pipe(Effect.map((logs) => logs.map(parseLog)));
+
+		const event = getRequestEvent();
+		const timezone = event.locals.app.settings.timezone;
+		if (timezone) yield* addMissingTimeZones(db, timezone, dmLogs);
+
+		return dmLogs;
+	},
+	(effect, userId) => withErrorContext(effect, "LogService.get.dm", { userId })
+);
+
+const getAllLogs = Effect.fn("LogService.get.all")(
+	function* (userId: UserId, db: Database | Transaction) {
+		return yield* runQuery(
+			db.query.logs.findMany({
+				...userLogsConfig,
+				where: {
+					OR: [characterLogFilter(userId), dmLogFilter(userId)]
 				},
-				OR: [characterLogFilter(userId), dmLogFilter(userId)]
-			}
-		})
-	).pipe(
-		Effect.map((log) => log && parseLog(log)),
-		Effect.tapError((error) => AppLog.debug("LogService.get.one", { logId, userId, error: serializeError(error) }))
-	);
-});
-
-const getDMLogs = Effect.fn("LogService.get.dm")(function* (userId: UserId, db: Database | Transaction) {
-	const dmLogs = yield* runQuery(
-		db.query.logs.findMany({
-			with: extendedLogIncludes,
-			where: dmLogFilter(userId),
-			orderBy: {
-				date: "asc"
-			}
-		})
-	).pipe(
-		Effect.map((logs) => logs.map(parseLog)),
-		Effect.tapError((error) => AppLog.debug("LogService.get.dm", { userId, error: serializeError(error) }))
-	);
-
-	const event = getRequestEvent();
-	const timezone = event.locals.app.settings.timezone;
-	if (timezone) yield* addMissingTimeZones(db, timezone, dmLogs);
-
-	return dmLogs;
-});
-
-const getAllLogs = Effect.fn("LogService.get.all")(function* (userId: UserId, db: Database | Transaction) {
-	return yield* runQuery(
-		db.query.logs.findMany({
-			...userLogsConfig,
-			where: {
-				OR: [characterLogFilter(userId), dmLogFilter(userId)]
-			},
-			orderBy: {
-				date: "asc"
-			}
-		})
-	).pipe(Effect.tapError((error) => AppLog.debug("LogService.get.all", { userId, error: serializeError(error) })));
-});
+				orderBy: {
+					date: "asc"
+				}
+			})
+		);
+	},
+	(effect, userId) => withErrorContext(effect, "LogService.get.all", { userId })
+);
 
 const validateLogDM = Effect.fn("validateLogDM")(function* (log: LogSchema, user: LocalsUser) {
 	const DMs = yield* DMService;
@@ -239,127 +242,122 @@ const validateLogDM = Effect.fn("validateLogDM")(function* (log: LogSchema, user
 	} satisfies DungeonMasterSchema;
 });
 
-const upsertLogDM = Effect.fn("upsertLogDM")(function* (tx: Transaction, log: LogSchema, user: LocalsUser) {
-	const validated = yield* validateLogDM(log, user);
+const upsertLogDM = Effect.fn("upsertLogDM")(
+	function* (tx: Transaction, log: LogSchema, user: LocalsUser) {
+		const validated = yield* validateLogDM(log, user);
 
-	return yield* runQuery(
-		tx
-			.insert(dungeonMasters)
-			.values(validated)
-			.onConflictDoUpdate({
-				target: dungeonMasters.id,
-				set: buildConflictUpdateColumns(dungeonMasters, ["name", "DCI"]),
-				setWhere: eq(dungeonMasters.userId, user.id)
-			})
-			.returning()
-	).pipe(
-		Effect.flatMap((dms) =>
-			isTupleOf(dms, 1) ? Effect.succeed(dms[0]) : Effect.fail(new SaveLogError("Could not save Dungeon Master"))
-		)
-	);
-});
+		return yield* runQuery(
+			tx
+				.insert(dungeonMasters)
+				.values(validated)
+				.onConflictDoUpdate({
+					target: dungeonMasters.id,
+					set: buildConflictUpdateColumns(dungeonMasters, ["name", "DCI"]),
+					setWhere: eq(dungeonMasters.userId, user.id)
+				})
+				.returning()
+		).pipe(
+			Effect.flatMap((dms) =>
+				isTupleOf(dms, 1) ? Effect.succeed(dms[0]) : Effect.fail(new SaveLogError("Could not save Dungeon Master"))
+			)
+		);
+	},
+	(effect, tx, log, user) => withErrorContext(effect, "upsertLogDM", { logId: log.id, userId: user.id, log })
+);
 
-const upsertLog = Effect.fn("upsertLog")(function* (tx: Transaction, log: LogSchema, user: LocalsUser) {
-	const dm = yield* upsertLogDM(tx, log, user);
+const upsertLog = Effect.fn("upsertLog")(
+	function* (tx: Transaction, log: LogSchema, user: LocalsUser) {
+		const dm = yield* upsertLogDM(tx, log, user);
 
-	const appliedDate: Date | null = log.isDmLog
-		? log.characterId && log.appliedDate !== null
-			? new Date(log.appliedDate)
-			: null
-		: new Date(log.date);
+		const appliedDate: Date | null = log.isDmLog
+			? log.characterId && log.appliedDate !== null
+				? new Date(log.appliedDate)
+				: null
+			: new Date(log.date);
 
-	const [result] = yield* runQuery(
-		tx
-			.insert(logs)
-			.values({
-				id: log.id,
-				name: log.name,
-				date: log.date,
-				timezone: log.timezone,
-				description: log.description || "",
-				type: log.type,
-				isDmLog: log.isDmLog,
-				dungeonMasterId: dm.id,
-				acp: log.acp,
-				tcp: log.tcp,
-				experience: log.experience,
-				level: log.level,
-				gold: log.gold,
-				dtd: log.dtd,
-				characterId: log.characterId,
-				appliedDate
-			})
-			.onConflictDoUpdate({
-				target: logs.id,
-				set: buildConflictUpdateColumns(logs, ["id", "createdAt", "isDmLog"], true),
-				setWhere: ownedLogSql(tx, user.id)
-			})
-			.returning()
-	);
+		const [result] = yield* runQuery(
+			tx
+				.insert(logs)
+				.values({
+					id: log.id,
+					name: log.name,
+					date: log.date,
+					timezone: log.timezone,
+					description: log.description || "",
+					type: log.type,
+					isDmLog: log.isDmLog,
+					dungeonMasterId: dm.id,
+					acp: log.acp,
+					tcp: log.tcp,
+					experience: log.experience,
+					level: log.level,
+					gold: log.gold,
+					dtd: log.dtd,
+					characterId: log.characterId,
+					appliedDate
+				})
+				.onConflictDoUpdate({
+					target: logs.id,
+					set: buildConflictUpdateColumns(logs, ["id", "createdAt", "isDmLog"], true),
+					setWhere: ownedLogSql(tx, user.id)
+				})
+				.returning()
+		);
 
-	if (!result?.id) return yield* new SaveLogError(log.id ? "Could not save log" : "Could not create log");
+		if (!result?.id) return yield* new SaveLogError(log.id ? "Could not save log" : "Could not create log");
 
-	yield* Effect.all(
-		[
-			...itemsCRUD(tx, {
-				logId: result.id,
-				characterId: result.characterId,
-				table: magicItems,
-				gained: log.magicItemsGained,
-				lost: log.magicItemsLost
-			}),
-			...itemsCRUD(tx, {
-				logId: result.id,
-				characterId: result.characterId,
-				table: storyAwards,
-				gained: log.storyAwardsGained,
-				lost: log.storyAwardsLost
-			})
-		],
-		{ concurrency: 4 }
-	);
+		yield* Effect.all(
+			[
+				...itemsCRUD(tx, {
+					logId: result.id,
+					characterId: result.characterId,
+					table: magicItems,
+					gained: log.magicItemsGained,
+					lost: log.magicItemsLost
+				}),
+				...itemsCRUD(tx, {
+					logId: result.id,
+					characterId: result.characterId,
+					table: storyAwards,
+					gained: log.storyAwardsGained,
+					lost: log.storyAwardsLost
+				})
+			],
+			{ concurrency: 4 }
+		);
 
-	return yield* getCharacterLog(result.id, user.id, tx).pipe(
-		Effect.flatMap((result) =>
-			result ? Effect.succeed(result) : Effect.fail(new SaveLogError(log.id ? "Could not save log" : "Could not create log"))
-		)
-	);
-});
+		return yield* getCharacterLog(result.id, user.id, tx).pipe(
+			Effect.flatMap((result) =>
+				result ? Effect.succeed(result) : Effect.fail(new SaveLogError(log.id ? "Could not save log" : "Could not create log"))
+			)
+		);
+	},
+	(effect, tx, log, user) => withErrorContext(effect, "upsertLog", { logId: log.id, userId: user.id, log })
+);
 
-export const addMissingTimeZones = Effect.fn("addMissingTimeZones")(function* (
-	tx: Database | Transaction,
-	timezone: string,
-	logRecords: Pick<FullLogData, "id" | "timezone">[]
-) {
-	const logsWithoutTimeZone = logRecords.filter((log) => log.timezone === null);
-	if (logsWithoutTimeZone.length > 0) {
-		const batchSize = 200;
-		const effects = [];
-
-		for (let i = 0; i < logsWithoutTimeZone.length; i += batchSize) {
-			const batch = logsWithoutTimeZone.slice(i, i + batchSize);
-			effects.push(
-				runQuery(
-					tx
-						.update(logs)
-						.set({ timezone })
-						.where(
-							inArray(
-								logs.id,
-								batch.map((log) => log.id)
-							)
+export const addMissingTimeZones = Effect.fn("addMissingTimeZones")(
+	function* (tx: Database | Transaction, timezone: string, logRecords: Pick<FullLogData, "id" | "timezone">[]) {
+		const logsWithoutTimeZone = logRecords.filter((log) => log.timezone === null);
+		if (logsWithoutTimeZone.length > 0) {
+			yield* runQuery(
+				tx
+					.update(logs)
+					.set({ timezone })
+					.where(
+						inArray(
+							logs.id,
+							logRecords.map((log) => log.id)
 						)
-				)
+					)
 			);
+
+			logRecords.forEach((log) => {
+				log.timezone ||= timezone;
+			});
 		}
-
-		yield* Effect.all(effects, { concurrency: 5 });
-
-		logRecords.forEach((log) => {
-			log.timezone ||= timezone;
-		});
-	}
-});
+	},
+	(effect, tx, timezone, logRecords) => withErrorContext(effect, "addMissingTimeZones", { timezone, logRecords })
+);
 
 interface CRUDItemParams {
 	logId: LogId;
@@ -471,19 +469,19 @@ export class LogService extends Context.Service<LogService>()("LogService", {
 					function* (logId: LogId, userId: UserId) {
 						return yield* getCharacterLog(logId, userId, db);
 					},
-					(effect, logId, userId) => logErrors(effect, "LogService.get.one", { logId, userId })
+					(effect, logId, userId) => withErrorContext(effect, "LogService.get.one", { logId, userId })
 				),
 				dm: Effect.fn("LogService.get.dm")(
 					function* (userId) {
 						return yield* getDMLogs(userId, db);
 					},
-					(effect, userId) => logErrors(effect, "LogService.get.dm", { userId })
+					(effect, userId) => withErrorContext(effect, "LogService.get.dm", { userId })
 				),
 				all: Effect.fn("LogService.get.all")(
 					function* (userId) {
 						return yield* getAllLogs(userId, db);
 					},
-					(effect, userId) => logErrors(effect, "LogService.get.all", { userId })
+					(effect, userId) => withErrorContext(effect, "LogService.get.all", { userId })
 				)
 			},
 

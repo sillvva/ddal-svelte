@@ -6,7 +6,7 @@ import type { User } from "#lib/server/db/schema.js";
 import * as schema from "#lib/server/db/schema.js";
 import {
 	AuthTokenError,
-	logErrors,
+	withErrorContext,
 	logResults,
 	RedirectError,
 	serializeError,
@@ -66,8 +66,8 @@ export class InvalidUser extends Data.TaggedError("InvalidUser")<ErrorParams> {
 }
 
 export class UpdateUserError extends Data.TaggedError("UpdateUserError")<ErrorParams> {
-	constructor(err?: unknown) {
-		super({ message: "Could not update user", status: 500, cause: err });
+	constructor(message = "Could not update user", status: ErrorParams["status"] = 500, cause?: unknown) {
+		super({ message, status, cause });
 	}
 }
 
@@ -277,7 +277,7 @@ export class AuthService extends Context.Service<AuthService>()("AuthService", {
 							auth
 						};
 					},
-					(effect) => logErrors(effect, "AuthService.get.session", {})
+					(effect) => withErrorContext(effect, "AuthService.get.session", {})
 				),
 				locals: Effect.fn("AuthService.get.locals")(
 					function* (userId: UserId, session: unknown) {
@@ -286,7 +286,7 @@ export class AuthService extends Context.Service<AuthService>()("AuthService", {
 							user: yield* loadLocalsUser(userId)
 						};
 					},
-					(effect, userId) => logErrors(effect, "AuthService.get.locals", { userId })
+					(effect, userId) => withErrorContext(effect, "AuthService.get.locals", { userId })
 				),
 				accounts: Effect.fn("AuthService.get.accounts")(
 					function* () {
@@ -373,7 +373,7 @@ export class AuthService extends Context.Service<AuthService>()("AuthService", {
 
 						return accounts;
 					},
-					(effect) => logErrors(effect, "AuthService.get.accounts", {})
+					(effect) => withErrorContext(effect, "AuthService.get.accounts", {})
 				),
 				emailTaken: Effect.fn("AuthService.get.emailTaken")(
 					function* (email: string, userId: UserId) {
@@ -386,7 +386,7 @@ export class AuthService extends Context.Service<AuthService>()("AuthService", {
 						);
 						return matches.length > 0;
 					},
-					(effect, email, userId) => logErrors(effect, "AuthService.get.emailTaken", { email, userId })
+					(effect, email, userId) => withErrorContext(effect, "AuthService.get.emailTaken", { email, userId })
 				)
 			},
 
@@ -396,7 +396,7 @@ export class AuthService extends Context.Service<AuthService>()("AuthService", {
 			completeOnboarding: Effect.fn("AuthService.completeOnboarding")(
 				function* (userId: UserId, data: OnboardingSchema) {
 					const parsed = v.safeParse(emailSchema, data.email);
-					if (!parsed.success) return yield* new UpdateUserError("Enter a valid email address");
+					if (!parsed.success) return yield* new UpdateUserError("Enter a valid email address", 400);
 					const email = parsed.output;
 					const profile = { name: data.name.trim(), email, onboarded: true };
 					const whereUnfinished = and(eq(schema.user.id, userId), eq(schema.user.onboarded, false));

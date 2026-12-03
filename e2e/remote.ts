@@ -98,7 +98,7 @@ export async function tamperWithForm(page: Page, name: string, edit: (fields: Fo
 			return;
 		}
 		rewrittenRequests.add(request);
-		await route.continue({ postData: rewriteBinaryForm(body, edit) });
+		await route.fallback({ postData: rewriteBinaryForm(body, edit) });
 	};
 	await page.route(matches, handler);
 	return {
