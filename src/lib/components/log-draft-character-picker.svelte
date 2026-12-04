@@ -1,10 +1,10 @@
 <script lang="ts">
 	import Link from "#lib/components/link.svelte";
 	import { characterNewLogFromDraftPath } from "#lib/log-draft.js";
-	import { readLastLogDraftCharacterId, saveLastLogDraftCharacterId } from "#lib/log-draft.svelte.js";
-	import type { FullCharacterData } from "#lib/server/effect/services/characters.js";
 	import type { CharacterId } from "#lib/schemas.js";
-	import { onMount } from "svelte";
+	import type { FullCharacterData } from "#lib/server/effect/services/characters.js";
+	import { getGlobal } from "#lib/stores.svelte.js";
+	import { flushSync } from "svelte";
 
 	interface Props {
 		characters: FullCharacterData[];
@@ -12,27 +12,28 @@
 
 	let { characters }: Props = $props();
 
+	const global = getGlobal();
+
 	const sorted = $derived(characters.toSorted((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })));
 
-	let selectedId = $state<CharacterId | "">("");
+	let chosenId = $state<CharacterId | "">("");
+
+	const selectedId = $derived.by(() => {
+		const candidates = [chosenId, global.app.logDraft.characterId];
+		for (const id of candidates) {
+			if (id && sorted.some((character) => character.id === id)) return id;
+		}
+		return sorted[0]?.id ?? "";
+	});
 
 	const selected = $derived(sorted.find((character) => character.id === selectedId));
 	const targetPath = $derived(selected ? characterNewLogFromDraftPath(selected) : null);
 
-	function defaultSelection(list: FullCharacterData[]) {
-		if (!list.length) return "";
-		const remembered = readLastLogDraftCharacterId();
-		if (remembered && list.some((character) => character.id === remembered)) return remembered;
-		return list[0]?.id ?? "";
-	}
-
-	onMount(() => {
-		selectedId = defaultSelection(sorted);
-	});
-
 	function remember() {
 		if (!selectedId) return;
-		saveLastLogDraftCharacterId(selectedId);
+		global.app.logDraft.characterId = selectedId;
+		// The app cookie is written by an effect. Flush it before the page navigates away.
+		flushSync();
 	}
 </script>
 
@@ -52,7 +53,12 @@
 	>
 		<label class="form-control w-full gap-1">
 			<span class="label-text font-semibold">Character</span>
-			<select class="select-bordered select w-full max-sm:text-base" bind:value={selectedId} required aria-label="Character">
+			<select
+				class="select-bordered select w-full max-sm:text-base"
+				bind:value={() => selectedId, (id) => (chosenId = id)}
+				required
+				aria-label="Character"
+			>
 				{#each sorted as character (character.id)}
 					<option value={character.id}>
 						{character.name}

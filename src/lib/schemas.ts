@@ -588,6 +588,13 @@ export const appCookieSchema = v.optional(
 				unassignedRewards: v.optional(v.boolean(), false)
 			}),
 			{}
+		),
+		logDraft: v.optional(
+			v.object({
+				/** Last character chosen when starting a new log from a shared draft. */
+				characterId: v.fallback(v.optional(characterIdSchema), undefined)
+			}),
+			{}
 		)
 	}),
 	{}

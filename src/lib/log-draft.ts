@@ -7,8 +7,6 @@ function newestDraftId(ids: readonly string[]) {
 	return ids.toSorted().at(-1) ?? "";
 }
 
-export const LOG_DRAFT_CHARACTER_STORAGE_KEY = "ddal.log-draft-character";
-
 type CharacterDraftLogs = { id: CharacterId; logs: readonly { id: string }[] };
 
 /** Remote-query cache key for a character's new-log form, matching the character page. */
