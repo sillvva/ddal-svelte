@@ -487,6 +487,6 @@ export const appLogs = pg.pgTable("applog", {
 		.$type<AppLogId>(),
 	label: pg.text().notNull(),
 	level: logLevel().notNull(),
-	annotations: pg.jsonb().notNull().$type<Annotations>(),
+	annotations: pg.jsonb().notNull().$type<Annotations>(), // Validated by pg_jsonschema
 	timestamp: pg.timestamp({ mode: "date" }).notNull()
 });
