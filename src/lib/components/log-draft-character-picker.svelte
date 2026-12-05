@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Link from "#lib/components/link.svelte";
-	import { characterNewLogFromDraftQuery } from "#lib/log-draft.js";
 	import type { CharacterId } from "#lib/schemas.js";
 	import type { FullCharacterData } from "#lib/server/effect/services/characters.js";
 	import { getGlobal } from "#lib/stores.svelte.js";
@@ -31,7 +30,7 @@
 	const selected = $derived(sorted.find((character) => character.id === selectedId));
 	const targetPath = $derived(
 		selected
-			? resolve(`/(app)/characters/[characterId=CharacterId]/log/[logId=LogId]${characterNewLogFromDraftQuery(selected)}`, {
+			? resolve("/(app)/characters/[characterId=CharacterId]/log/[logId=LogId]?fromDraft=1", {
 					characterId: selected.id,
 					logId: "new"
 				})

@@ -99,12 +99,9 @@
 	{const { user } = $derived(await API.app.queries.request())}
 	{const character = $derived(await API.characters.queries.get(queryParams))}
 	{const myCharacter = $derived(character.userId === user?.id)}
-	{const newLogDraft = $derived(character.logs.at(-1)?.id ?? character.id)}
-	{const newLogHref = $derived(
-		`/(app)/characters/[characterId=CharacterId]/log/[logId=LogId]?draft=${encodeURIComponent(newLogDraft)}` satisfies Route
-	)}
+	{const newLogHref = "/(app)/characters/[characterId=CharacterId]/log/[logId=LogId]" as const satisfies Route}
 	{const newLogParams = $derived<RouteParams<typeof newLogHref>>({ characterId: character.id, logId: "new" })}
-	{const fromDraftHref = $derived(`${newLogHref}&fromDraft=1` satisfies Route)}
+	{const fromDraftHref = "/(app)/characters/[characterId=CharacterId]/log/[logId=LogId]?fromDraft=1" as const satisfies Route}
 	{const newLogOptions = $derived<SplitButtonOption[]>([
 		{
 			href: fromDraftHref,
@@ -467,7 +464,7 @@
 						{/if}
 					</div>
 					<p>
-						<Link href="{newLogHref}&firstLog=true" params={newLogParams} class="btn btn-primary">Create an Intro Log</Link>
+						<Link href="{newLogHref}?firstLog=true" params={newLogParams} class="btn btn-primary">Create an Intro Log</Link>
 					</p>
 				{/if}
 			</div>

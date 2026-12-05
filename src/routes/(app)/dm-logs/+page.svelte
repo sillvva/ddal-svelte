@@ -18,7 +18,6 @@
 	import {
 		createTransition,
 		formatDate,
-		newestDraftId,
 		parseEffectResult,
 		type Route,
 		type RouteParams,
@@ -66,12 +65,10 @@
 	{const sortedResults = $derived(
 		search.results.toSorted((a, b) => (global.app.dmLogs.sort === "asc" ? sorter(a.date, b.date) : sorter(b.date, a.date)))
 	)}
-	{const newLogHref = $derived(
-		`/(app)/dm-logs/[logId=LogId]?draft=${encodeURIComponent(newestDraftId(logs.map((log) => log.id)))}` satisfies Route
-	)}
+	{const newLogHref = "/(app)/dm-logs/[logId=LogId]" as const satisfies Route}
 	{const newLogParams = $derived<RouteParams<typeof newLogHref>>({ logId: "new" })}
-	{const newLogFromDraftHref = $derived(`${newLogHref}&fromDraft=1` satisfies Route)}
-	{const newPlayerDraftHref = $derived("/(app)/drafts/[draftId=DraftId]" satisfies Route)}
+	{const newLogFromDraftHref = "/(app)/dm-logs/[logId=LogId]?fromDraft=1" as const satisfies Route}
+	{const newPlayerDraftHref = "/(app)/drafts/[draftId=DraftId]" as const satisfies Route}
 	{const newLogOptions = $derived<SplitButtonOption[]>([
 		...(hasStoredDraft ? [{ href: newLogFromDraftHref, params: newLogParams, label: "New Log from Draft" }] : []),
 		{

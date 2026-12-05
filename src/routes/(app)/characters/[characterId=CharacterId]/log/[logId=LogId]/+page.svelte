@@ -32,15 +32,13 @@
 	{const character = $derived(await API.characters.queries.get({ param: params.characterId }))}
 	{const firstLog = $derived(page.url.searchParams.get("firstLog") === "true")}
 	{const fromDraft = $derived(page.url.searchParams.get("fromDraft") === "1")}
-	{const draft = $derived(page.url.searchParams.get("draft") ?? "")}
 	{const initialErrors = $derived(params.logId !== "new")}
 	{#if params.logId}
 		{const log = $derived(
 			await API.logs.forms.character({
 				character: { id: character.id, name: character.name },
 				logId: params.logId,
-				firstLog,
-				draft
+				firstLog
 			})
 		)}
 

@@ -28,9 +28,8 @@ test("DMs and DM logs: assign, edit, delete, and unassign", async ({ users }) =>
 		await page.waitForURL(/\/dm-logs$/);
 
 		const createAnother = page.getByRole("link", { name: "New Log" }).filter({ visible: true });
-		await expect(createAnother).toHaveAttribute("href", /draft=/);
 		await createAnother.click();
-		await page.waitForURL(/\/dm-logs\/new\?draft=/);
+		await page.waitForURL(/\/dm-logs\/new$/);
 		await page.getByLabel("Title").fill(secondDmLogTitle);
 		await assignCharacter(page, characterName);
 		await page.getByLabel("Level").fill("1");

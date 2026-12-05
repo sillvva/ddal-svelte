@@ -30,11 +30,11 @@ test("characters: create, portrait, edit, search, and delete", async ({ users })
 	});
 
 	await test.step("create a second character from the list", async () => {
-		await page.goto("/characters");
+		await page.getByRole("link", { name: "Characters", exact: true }).filter({ visible: true }).first().click();
+		await page.waitForURL(/\/characters$/);
 		const create = page.getByRole("link", { name: /New/ }).filter({ visible: true });
-		await expect(create).toHaveAttribute("href", /draft=/);
 		await create.click();
-		await page.waitForURL(/\/characters\/new\/edit/);
+		await page.waitForURL(/\/characters\/new\/edit$/);
 
 		await fillCharacterForm(page, { name: secondCharacterName, race: "Dwarf", className: "Cleric" });
 		await page.getByRole("button", { name: "Save Character" }).click();
