@@ -1,9 +1,11 @@
 <script lang="ts">
 	import Link from "#lib/components/link.svelte";
-	import { characterNewLogFromDraftPath } from "#lib/log-draft.js";
+	import { characterNewLogFromDraftQuery } from "#lib/log-draft.js";
 	import type { CharacterId } from "#lib/schemas.js";
 	import type { FullCharacterData } from "#lib/server/effect/services/characters.js";
 	import { getGlobal } from "#lib/stores.svelte.js";
+	import { goto } from "$app/navigation";
+	import { resolve } from "$app/paths";
 	import { flushSync } from "svelte";
 
 	interface Props {
@@ -27,7 +29,14 @@
 	});
 
 	const selected = $derived(sorted.find((character) => character.id === selectedId));
-	const targetPath = $derived(selected ? characterNewLogFromDraftPath(selected) : null);
+	const targetPath = $derived(
+		selected
+			? resolve(`/(app)/characters/[characterId=CharacterId]/log/[logId=LogId]${characterNewLogFromDraftQuery(selected)}`, {
+					characterId: selected.id,
+					logId: "new"
+				})
+			: null
+	);
 
 	function remember() {
 		if (!selectedId) return;
@@ -48,7 +57,7 @@
 		onsubmit={(event) => {
 			event.preventDefault();
 			remember();
-			if (targetPath) window.location.assign(targetPath);
+			if (targetPath) goto(targetPath);
 		}}
 	>
 		<label class="form-control w-full gap-1">
@@ -70,6 +79,6 @@
 		<p class="text-sm text-base-content/70">
 			Opens that character&apos;s new log form with this draft filled in. Nothing is saved until you save the log.
 		</p>
-		<button type="submit" class="btn w-fit btn-primary btn-sm" disabled={!targetPath}> Start new log with draft </button>
+		<button type="submit" class="btn w-fit btn-primary btn-sm" disabled={!targetPath}>Start new log with draft</button>
 	</form>
 {/if}

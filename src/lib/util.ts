@@ -56,6 +56,10 @@ export type SplitButtonOption<R extends Route = Route> = R extends Route
 /** Serializable route target for command-tray items (resolved on the client). */
 export type CommandTrayLink<R extends Route = Route> = R extends Route ? { href: R } & RouteParamsProp<R> : never;
 
+/**
+ * For wrappers that already guarantee `params` matches `href` through their own props, such as
+ * `Crumb` or `RouteParamsProp`, but lose that link when destructured or iterated. Prefer `resolveRoute`.
+ */
 export function resolveRoute<R extends Route>(href: R, params?: unknown) {
 	return resolve(...([href, params].filter((arg) => arg !== undefined) as RouteArgs<R>));
 }

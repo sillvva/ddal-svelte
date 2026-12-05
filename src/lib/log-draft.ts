@@ -14,10 +14,9 @@ export function characterLogDraftCacheKey(character: CharacterDraftLogs) {
 	return newestDraftId(character.logs.map((log) => log.id)) || character.id;
 }
 
-/** Same query string as **New Log from Draft** on a character page. */
-export function characterNewLogFromDraftPath(character: CharacterDraftLogs) {
-	const draft = encodeURIComponent(characterLogDraftCacheKey(character));
-	return `/characters/${character.id}/log/new?draft=${draft}&fromDraft=1` as const;
+/** Query string for **New Log from Draft**, shared with the character page. */
+export function characterNewLogFromDraftQuery(character: CharacterDraftLogs) {
+	return `?draft=${encodeURIComponent(characterLogDraftCacheKey(character))}&fromDraft=1` as const;
 }
 
 /** How many drafts one account can keep. Expired drafts don't count. */

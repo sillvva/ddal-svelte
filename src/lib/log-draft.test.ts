@@ -8,7 +8,7 @@ import {
 	applyDraftToDmLog,
 	applyDraftToLog,
 	characterLogDraftCacheKey,
-	characterNewLogFromDraftPath,
+	characterNewLogFromDraftQuery,
 	draftDescriptionHasNewImages,
 	logToDraftData,
 	matchDraftDm,
@@ -349,12 +349,12 @@ describe("characterLogDraftCacheKey", () => {
 	});
 });
 
-describe("characterNewLogFromDraftPath", () => {
-	it("builds the same new-log route as New Log from Draft", () => {
+describe("characterNewLogFromDraftQuery", () => {
+	it("builds the same query as New Log from Draft", () => {
 		const characterId = v7() as CharacterId;
 		const logId = v7() as LogId;
-		const path = characterNewLogFromDraftPath({ id: characterId, logs: [{ id: logId }] });
-		expect(path).toBe(`/characters/${characterId}/log/new?draft=${encodeURIComponent(logId)}&fromDraft=1`);
+		const query = characterNewLogFromDraftQuery({ id: characterId, logs: [{ id: logId }] });
+		expect(query).toBe(`?draft=${encodeURIComponent(logId)}&fromDraft=1`);
 	});
 });
 
