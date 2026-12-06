@@ -92,12 +92,6 @@ export const timezoneSchema = v.pipe(
 	v.check((input) => input === "" || ianaTimeZones.has(input), "Invalid timezone")
 );
 
-/**
- * Cache key only. A query that mints an id for a "new" route stores that id under its
- * arguments. A value that changes after each save makes the next visit mint a different id.
- */
-export const draftCacheKey = v.optional(v.string(), "");
-
 export type UserId = v.InferOutput<typeof userIdSchema>;
 export const userIdSchema = brandedId("UserId");
 
@@ -586,6 +580,13 @@ export const appCookieSchema = v.optional(
 				sort: v.optional(v.picklist(["asc", "desc"]), "asc"),
 				descriptions: v.optional(v.boolean(), false),
 				unassignedRewards: v.optional(v.boolean(), false)
+			}),
+			{}
+		),
+		logDraft: v.optional(
+			v.object({
+				/** Last character chosen when starting a new log from a shared draft. */
+				characterId: v.fallback(v.optional(characterIdSchema), undefined)
 			}),
 			{}
 		)

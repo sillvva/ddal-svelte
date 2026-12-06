@@ -103,6 +103,7 @@ export interface RemoteFormOptions<Input extends RemoteFormInput = RemoteFormInp
 	onsubmit?: <T>(ctx: { readonly dirty: boolean; readonly form: HTMLFormElement; readonly data: Input }) => Awaitable<T>;
 	onresult?: (ctx: {
 		readonly success: boolean;
+		readonly data: Input;
 		readonly result?: RemoteForm<Input, unknown>["result"];
 		readonly issues?: RemoteFormIssue[];
 		readonly error?: string;
@@ -181,7 +182,7 @@ export function configureForm<Input extends RemoteFormInput = RemoteFormInput>(g
 					const success = await submittedForm.submit();
 					submitted = true;
 
-					onresult?.({ success, result: submittedForm.result, issues: allIssues });
+					onresult?.({ success, data, result: submittedForm.result, issues: allIssues });
 					if (allIssues) onissues?.({ issues: allIssues });
 
 					if (!success) {
@@ -189,7 +190,7 @@ export function configureForm<Input extends RemoteFormInput = RemoteFormInput>(g
 						await focusInvalid();
 					}
 				} catch (error) {
-					onresult?.({ success: false, error: unknownErrorMessage(error) });
+					onresult?.({ success: false, data, error: unknownErrorMessage(error) });
 					dirty = wasDirty;
 				} finally {
 					submitting = false;

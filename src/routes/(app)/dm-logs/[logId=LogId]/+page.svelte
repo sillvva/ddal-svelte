@@ -23,7 +23,6 @@
 	let notesUploading = $state(false);
 
 	const initialErrors = $derived(params.logId !== "new");
-	const draft = $derived(page.url.searchParams.get("draft") ?? "");
 	const fromDraft = $derived(page.url.searchParams.get("fromDraft") === "1");
 </script>
 
@@ -32,8 +31,7 @@
 	{#if params.logId}
 		{const log = $derived(
 			await API.logs.forms.dm({
-				param: { logId: params.logId },
-				draft
+				param: { logId: params.logId }
 			})
 		)}
 

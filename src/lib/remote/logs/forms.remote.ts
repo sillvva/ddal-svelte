@@ -4,7 +4,6 @@ import {
 	characterIdSchema,
 	characterLogSchema,
 	dMLogSchema,
-	draftCacheKey,
 	logIdParamSchema,
 	orEmpty,
 	type DmLogSchemaIn,
@@ -27,8 +26,7 @@ const characterLogFormSchema = v.object({
 		name: v.string()
 	}),
 	logId: logIdParamSchema,
-	firstLog: v.optional(v.boolean(), false),
-	draft: draftCacheKey
+	firstLog: v.optional(v.boolean(), false)
 });
 
 export const character = guardedQuery(characterLogFormSchema, function* (input, { user }) {
@@ -63,8 +61,7 @@ export const character = guardedQuery(characterLogFormSchema, function* (input, 
 const dmLogFormSchema = v.object({
 	param: v.object({
 		logId: logIdParamSchema
-	}),
-	draft: draftCacheKey
+	})
 });
 
 export const dm = guardedQuery(dmLogFormSchema, function* (input, { user }) {
@@ -119,7 +116,25 @@ export const saveCharacter = guardedForm("unchecked", function* (input: LogSchem
 	yield* refreshAll(
 		API.images.queries.storage().refresh(),
 		API.characters.queries.get({ param: character.id }).refresh(),
-		API.characters.queries.get({ param: character.id, newRedirect: true }).refresh()
+		API.characters.queries.get({ param: character.id, newRedirect: true }).refresh(),
+		API.logs.forms
+			.character({
+				character: { id: character.id, name: character.name },
+				logId: "new",
+				firstLog: false
+			})
+			.refresh(),
+		...(character.logs.length === 0
+			? [
+					API.logs.forms
+						.character({
+							character: { id: character.id, name: character.name },
+							logId: "new",
+							firstLog: true
+						})
+						.refresh()
+				]
+			: [])
 	);
 
 	redirect(303, `/characters/${character.id}`);
@@ -160,7 +175,11 @@ export const saveDM = guardedForm("unchecked", function* (input: DmLogSchemaIn, 
 		Effect.catchTag("ImageUploadError", (err) => Effect.fail(invalid(issue.description(err.message))))
 	);
 
-	yield* refreshAll(API.images.queries.storage().refresh(), API.logs.queries.getDmLogs().refresh());
+	yield* refreshAll(
+		API.images.queries.storage().refresh(),
+		API.logs.queries.getDmLogs().refresh(),
+		API.logs.forms.dm({ param: { logId: "new" } }).refresh()
+	);
 
 	redirect(303, `/dm-logs`);
 });

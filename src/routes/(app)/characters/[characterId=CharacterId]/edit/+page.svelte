@@ -11,14 +11,12 @@
 	import { proxify } from "#lib/factories.svelte.js";
 	import * as API from "#lib/remote/index.js";
 	import { getGlobal } from "#lib/stores.svelte.js";
-	import { page } from "$app/state";
 
 	let { params } = $props();
 
 	const global = getGlobal();
 
-	const draft = $derived(page.url.searchParams.get("draft") ?? "");
-	const character = $derived(await API.characters.forms.get({ param: params.characterId, draft }));
+	const character = $derived(await API.characters.forms.get({ param: params.characterId }));
 	const initialErrors = $derived(params.characterId !== "new");
 
 	let data = $derived(proxify(character));

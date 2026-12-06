@@ -56,6 +56,10 @@ export type SplitButtonOption<R extends Route = Route> = R extends Route
 /** Serializable route target for command-tray items (resolved on the client). */
 export type CommandTrayLink<R extends Route = Route> = R extends Route ? { href: R } & RouteParamsProp<R> : never;
 
+/**
+ * For wrappers that already guarantee `params` matches `href` through their own props, such as
+ * `Crumb` or `RouteParamsProp`, but lose that link when destructured or iterated. Prefer `resolveRoute`.
+ */
 export function resolveRoute<R extends Route>(href: R, params?: unknown) {
 	return resolve(...([href, params].filter((arg) => arg !== undefined) as RouteArgs<R>));
 }
@@ -98,11 +102,6 @@ export function getRelativeTime(date: Date | number, lang = navigator.language):
 
 	const rtf = new Intl.RelativeTimeFormat(lang, { numeric: "auto" });
 	return rtf.format(-Math.floor(deltaSeconds / divisor), unit);
-}
-
-/** Latest id. Uuid v7 values sort in creation order. */
-export function newestDraftId(ids: readonly string[]) {
-	return ids.toSorted().at(-1) ?? "";
 }
 
 export function unknownErrorMessage(error: unknown): string {

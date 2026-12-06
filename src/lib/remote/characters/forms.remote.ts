@@ -1,6 +1,6 @@
 import { BLANK_CHARACTER } from "#lib/constants.js";
 import * as API from "#lib/remote/index.js";
-import { characterIdParamSchema, draftCacheKey, editCharacterSchema } from "#lib/schemas.js";
+import { characterIdParamSchema, editCharacterSchema } from "#lib/schemas.js";
 import { guardedForm, guardedQuery, refreshAll } from "#lib/server/effect/guarded.js";
 import { CharacterNotFoundError, CharacterService } from "#lib/server/effect/services/characters.js";
 import { StorageService } from "#lib/server/effect/services/storage.js";
@@ -12,18 +12,12 @@ import * as v from "valibot";
 import * as queries from "./queries.remote";
 
 const newCharacterQuery = v.object({
-	param: characterIdParamSchema,
-	draft: draftCacheKey
+	param: characterIdParamSchema
 });
 
 export const get = guardedQuery(newCharacterQuery, function* (input, { event, user }) {
 	const firstLog = event.locals.app.characters.firstLog;
-	// `queries.get` mints the id when `param` is "new". That call has to carry `draft`,
-	// or this wrapper re-runs and still receives the id from the previous visit.
-	// Existing characters keep the key the rest of the app refreshes.
-	const character = yield* Effect.tryPromise(() =>
-		queries.get(input.param === "new" ? { param: input.param, draft: input.draft } : { param: input.param })
-	);
+	const character = yield* Effect.tryPromise(() => queries.get({ param: input.param }));
 	// Character pages are public, so `queries.get` does not filter by owner.
 	if (character.userId !== user.id) return yield* new CharacterNotFoundError();
 
@@ -85,7 +79,8 @@ export const save = guardedForm(editCharacterSchema, function* (input, { user, i
 		API.images.queries.storage().refresh(),
 		API.characters.queries.getAll().refresh(),
 		API.characters.queries.get({ param: result.id }).refresh(),
-		API.characters.queries.get({ param: result.id, newRedirect: true }).refresh()
+		API.characters.queries.get({ param: result.id, newRedirect: true }).refresh(),
+		...(!preexisting ? [API.characters.forms.get({ param: "new" }).refresh()] : [])
 	);
 
 	if (firstLog && !preexisting) {

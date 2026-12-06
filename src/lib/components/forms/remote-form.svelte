@@ -28,7 +28,8 @@
 					: rest.navBlockMessage || "You have unsaved changes. Are you sure you want to leave?",
 			onresult: (ctx) => {
 				if (ctx.success && successMessage !== false) {
-					successToast(successMessage || `${form.fields.name?.value() || "Form"} saved successfully`);
+					const name = typeof ctx.data?.name === "string" ? ctx.data.name : "";
+					successToast(successMessage || `${name || "Form"} saved successfully`);
 				} else if (ctx.error) {
 					errorToast(ctx.error);
 				}

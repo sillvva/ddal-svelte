@@ -10,11 +10,10 @@
 	import * as API from "#lib/remote/index.js";
 	import { getPageSearchValue } from "#lib/search.js";
 	import { getGlobal } from "#lib/stores.svelte.js";
-	import { createTransition, newestDraftId } from "#lib/util.js";
+	import { createTransition } from "#lib/util.js";
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
-	import type { PathnameWithSearchOrHash } from "$app/types";
 	import { sorter } from "@sillvva/utils";
 	import { download } from "@svelteuidev/composables";
 	import { fromAction } from "svelte/attachments";
@@ -30,9 +29,7 @@
 	{const sortedResults = $derived(
 		search.results.toSorted((a, b) => sorter(b.score, a.score) || sorter(a.totalLevel, b.totalLevel) || sorter(a.name, b.name))
 	)}
-	{const newCharacterHref = $derived(
-		`characters/new/edit?draft=${encodeURIComponent(newestDraftId(characters.map((character) => character.id)))}` as const satisfies PathnameWithSearchOrHash
-	)}
+	{const newCharacterHref = "characters/new/edit" as const}
 
 	<Head title="{user?.name}'s Characters" />
 

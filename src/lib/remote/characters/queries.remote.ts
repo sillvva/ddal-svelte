@@ -1,5 +1,5 @@
 import { defaultCharacter } from "#lib/entities.js";
-import { characterIdParamSchema, draftCacheKey } from "#lib/schemas.js";
+import { characterIdParamSchema } from "#lib/schemas.js";
 import { RedirectError } from "#lib/server/effect/errors.js";
 import { guardedQuery } from "#lib/server/effect/guarded.js";
 import { run } from "#lib/server/effect/runtime.js";
@@ -22,8 +22,7 @@ export const getAllSelect = guardedQuery(function* ({ user }) {
 export const get = query(
 	v.object({
 		param: characterIdParamSchema,
-		newRedirect: v.optional(v.boolean(), false),
-		draft: draftCacheKey
+		newRedirect: v.optional(v.boolean(), false)
 	}),
 	(input) =>
 		run(function* () {
@@ -31,8 +30,7 @@ export const get = query(
 			const { locals } = getRequestEvent();
 
 			if (input.param === "new" && input.newRedirect) {
-				const draft = input.draft ? `?draft=${encodeURIComponent(input.draft)}` : "";
-				redirect(302, `/characters/new/edit${draft}`);
+				redirect(302, "/characters/new/edit");
 			}
 
 			const character =
