@@ -96,7 +96,7 @@
 		"@humanspeak/svelte-markdown": "^2.3.1",
 		"@internationalized/date": "^3.12.4",
 		"@resvg/resvg-js": "^2.6.2",
-		"@sillvva/search": "^1.0.3",
+		"@sillvva/search": "^1.0.4",
 		"@sillvva/utils": "^0.9.2",
 		"@standard-schema/spec": "^1.1.0",
 		"@svelteuidev/composables": "^0.15.7",

@@ -7,10 +7,15 @@
 	import { errorToast, successToast } from "#lib/factories.svelte.js";
 	import * as API from "#lib/remote/index.js";
 	import { getPageSearchValue } from "#lib/search.js";
+	import { getGlobal } from "#lib/stores.svelte.js";
+	import { formatDate } from "#lib/util.js";
 	import { page } from "$app/state";
 	import { JSONSearchParser } from "@sillvva/search/json";
 	import { toJSObjectNotation } from "@sillvva/utils";
 	import { tick } from "svelte";
+
+	const global = getGlobal();
+	const timezone = $derived(global.app.settings.timezone);
 
 	const searchKey = "s";
 	const search = $derived(getPageSearchValue(page, searchKey));
@@ -19,7 +24,7 @@
 	const parser = $derived(
 		new JSONSearchParser(users, {
 			defaultKey: "name",
-			validKeys: ["id", "name", "email", "role", "banned", "characters"]
+			validKeys: ["id", "name", "email", "role", "banned", "characters", "createdAt", "lastSessionAt"]
 		})
 	);
 
@@ -51,6 +56,7 @@
 					<td>Name</td>
 					<td class="text-center max-sm:hidden">Role</td>
 					<td class="text-center max-sm:hidden">Characters</td>
+					<td class="text-center max-md:hidden">Last Session</td>
 					<td class="w-0 max-xs:hidden"></td>
 				</tr>
 			</thead>
@@ -97,6 +103,9 @@
 						</td>
 						<td class="text-center max-sm:hidden">{user.role.toLocaleUpperCase()}</td>
 						<td class="text-center max-sm:hidden">{user.characters}</td>
+						<td class="text-center whitespace-nowrap max-md:hidden">
+							{user.lastSessionAt ? formatDate(user.lastSessionAt, timezone) : "Never"}
+						</td>
 						<td class="max-xs:hidden">
 							<div class="flex justify-end gap-2">
 								{const impersonateForm = $derived(API.admin.forms.impersonateUser.for(user.id))}

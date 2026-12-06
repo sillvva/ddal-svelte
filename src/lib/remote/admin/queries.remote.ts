@@ -65,9 +65,10 @@ export const getUsers = guardedQuery(function* () {
 
 	return yield* Admin.get.users().pipe(
 		Effect.map((users) =>
-			users.map((user) => ({
+			users.map(({ sessions, ...user }) => ({
 				...user,
-				characters: user.characters.length
+				characters: user.characters.length,
+				lastSessionAt: sessions[0]?.createdAt ?? null
 			}))
 		)
 	);

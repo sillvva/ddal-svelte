@@ -30,8 +30,8 @@ importers:
         specifier: ^2.6.2
         version: 2.6.2
       '@sillvva/search':
-        specifier: ^1.0.3
-        version: 1.0.3(drizzle-orm@1.0.0-rc.5(@effect/sql-pg@4.0.5(effect@4.2.0))(effect@4.2.0)(postgres@4.2.0)(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7))
+        specifier: ^1.0.4
+        version: 1.0.4(drizzle-orm@1.0.0-rc.5(@effect/sql-pg@4.0.5(effect@4.2.0))(effect@4.2.0)(postgres@4.2.0)(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7))
       '@sillvva/utils':
         specifier: ^0.9.2
         version: 0.9.2
@@ -1119,16 +1119,13 @@ packages:
     engines: {node: '>= 8.0.0'}
     hasBin: true
 
-  '@sillvva/search@1.0.3':
-    resolution: {integrity: sha512-WFLrnIjmSFpiE6P8jdR7FjVO46hpQNWrRYdmE5DSqLa/iLk526sR3YlSWmWH/h5tQ9Cdeo6VF36I3Mv5GtDLfw==}
+  '@sillvva/search@1.0.4':
+    resolution: {integrity: sha512-+o3UlnnEhxSna4Moatj2biZpguEce8QBMayRF/4/mwSmhwhFVvVDJ3ik+sJ0Tz8EkYjsZhefvB8HeKTtK/sS3g==}
     peerDependencies:
       drizzle-orm: '>=1.0.0-beta.22'
     peerDependenciesMeta:
       drizzle-orm:
         optional: true
-
-  '@sillvva/utils@0.5.7':
-    resolution: {integrity: sha512-qzHEqakuJMaW0hFRkig1FVQxPEw/1LDUxrVtWWEjL6XZ1m6m6e11Bv5aDE5MeNsoNXjAsrr2BvAIRC3lN+oHLQ==}
 
   '@sillvva/utils@0.9.2':
     resolution: {integrity: sha512-dSWAIuyT+UGKcjku20WwFo4ikXm/vhVCpkGxBuMFPoe5V/Wf71ndRxDb/0WUYUPHn4IWKQGR9D/uvOMnu8r8Cg==}
@@ -2445,6 +2442,9 @@ packages:
 
   jose@6.2.19:
     resolution: {integrity: sha512-NnThKzdK4dJTUQOBoMB0bF3Xmw4EtbFTo4xzeLaoBwcuOdBVDQcKB3/86DUTWjVMXkZOdaqZVo2OU6DllhS+9Q==}
+
+  jose@6.3.0:
+    resolution: {integrity: sha512-LlJZRLi7aBKfJWPFaikQ28HrxWWDU6a0j6zW0L/N+4rpZ5zdTWuf6QlBwGlsJufZuh/rajqt1Hx4JIZ6LaSqFg==}
 
   js-cookie@3.0.8:
     resolution: {integrity: sha512-yeJd4aNAdYZQjaon2bpD/Gb0B/omw7HQOsynXXcOiWVCacbBcPlgn8S/d1X6blFSaHao7ozqtW7NZW19xpCtIw==}
@@ -4010,7 +4010,7 @@ snapshots:
       cross-spawn: 7.1.2
       eventsource: 3.0.7
       eventsource-parser: 3.1.1
-      jose: 6.2.19
+      jose: 6.3.0
       pkce-challenge: 5.0.2
       zod: 4.6.7
 
@@ -4283,13 +4283,11 @@ snapshots:
       fflate: 0.7.5
       string.prototype.codepointat: 0.2.1
 
-  '@sillvva/search@1.0.3(drizzle-orm@1.0.0-rc.5(@effect/sql-pg@4.0.5(effect@4.2.0))(effect@4.2.0)(postgres@4.2.0)(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7))':
+  '@sillvva/search@1.0.4(drizzle-orm@1.0.0-rc.5(@effect/sql-pg@4.0.5(effect@4.2.0))(effect@4.2.0)(postgres@4.2.0)(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7))':
     dependencies:
-      '@sillvva/utils': 0.5.7
+      '@sillvva/utils': 0.9.2
     optionalDependencies:
       drizzle-orm: 1.0.0-rc.5(@effect/sql-pg@4.0.5(effect@4.2.0))(effect@4.2.0)(postgres@4.2.0)(valibot@1.5.0(typescript@6.0.3))(zod@4.6.7)
-
-  '@sillvva/utils@0.5.7': {}
 
   '@sillvva/utils@0.9.2': {}
 
@@ -5520,6 +5518,8 @@ snapshots:
   jiti@2.7.0: {}
 
   jose@6.2.19: {}
+
+  jose@6.3.0: {}
 
   js-cookie@3.0.8: {}
 

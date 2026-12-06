@@ -5,3 +5,4 @@ minimumReleaseAge: 1440 # 24 hours
 minimumReleaseAgeStrict: false
 minimumReleaseAgeExclude:
   - "@sillvva/utils@0.9.2"
+  - '@sillvva/search@1.0.4'
