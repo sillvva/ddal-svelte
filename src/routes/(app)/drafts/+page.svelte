@@ -75,7 +75,7 @@
 					<tr class="bg-base-300 text-base-content/70">
 						<th class="max-sm:w-full">Draft</th>
 						<th class="max-xs:hidden">For</th>
-						<th class="max-sm:hidden">Last Saved</th>
+						<th class="max-md:hidden">Last Saved</th>
 						<th class="max-sm:hidden">Expires</th>
 						<th class="print:hidden"></th>
 					</tr>
@@ -113,7 +113,7 @@
 										{draft.kind === "dm" ? "DM" : "Player"}
 									</span>
 								</td>
-								<td class="whitespace-nowrap max-sm:hidden">
+								<td class="whitespace-nowrap max-md:hidden">
 									{formatDate(draft.updatedAt, global.app.settings.timezone)}
 								</td>
 								<td class="whitespace-nowrap max-sm:hidden">
