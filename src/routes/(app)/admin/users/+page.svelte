@@ -22,7 +22,7 @@
 	const defaultSearch = "desc:lastSessionAt";
 	const searchValue = $derived(search.trim() || defaultSearch);
 
-	const validKeys = ["id", "name", "email", "role", "banned", "characters", "createdAt", "lastSessionAt"];
+	const validKeys = ["id", "name", "email", "role", "banned", "characters", "createdAt", "lastSessionAt"] as const;
 	const users = $derived(await API.admin.queries.getUsers());
 	const parser = $derived(
 		new JSONSearchParser(users, {
