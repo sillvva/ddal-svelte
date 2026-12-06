@@ -1,11 +1,9 @@
 <script lang="ts">
 	import Link from "#lib/components/link.svelte";
-	import type { CharacterId } from "#lib/schemas.js";
 	import type { FullCharacterData } from "#lib/server/effect/services/characters.js";
 	import { getGlobal } from "#lib/stores.svelte.js";
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
-	import { flushSync } from "svelte";
 
 	interface Props {
 		characters: FullCharacterData[];
@@ -17,32 +15,15 @@
 
 	const sorted = $derived(characters.toSorted((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" })));
 
-	let chosenId = $state<CharacterId | "">("");
-
-	const selectedId = $derived.by(() => {
-		const candidates = [chosenId, global.app.logDraft.characterId];
-		for (const id of candidates) {
-			if (id && sorted.some((character) => character.id === id)) return id;
-		}
-		return sorted[0]?.id ?? "";
-	});
-
-	const selected = $derived(sorted.find((character) => character.id === selectedId));
+	let selected = $derived(global.app.logDraft.characterId ?? sorted[0]?.id);
 	const targetPath = $derived(
 		selected
 			? resolve("/(app)/characters/[characterId=CharacterId]/log/[logId=LogId]?fromDraft=1", {
-					characterId: selected.id,
+					characterId: selected,
 					logId: "new"
 				})
 			: null
 	);
-
-	function remember() {
-		if (!selectedId) return;
-		global.app.logDraft.characterId = selectedId;
-		// The app cookie is written by an effect. Flush it before the page navigates away.
-		flushSync();
-	}
 </script>
 
 {#if !characters.length}
@@ -55,7 +36,6 @@
 		class="flex flex-col gap-3 rounded-lg border border-base-300 bg-base-200 p-4"
 		onsubmit={(event) => {
 			event.preventDefault();
-			remember();
 			if (targetPath) goto(targetPath);
 		}}
 	>
@@ -63,7 +43,7 @@
 			<span class="label-text font-semibold">Character</span>
 			<select
 				class="select-bordered select w-full max-sm:text-base"
-				bind:value={() => selectedId, (id) => (chosenId = id)}
+				bind:value={() => selected, (val) => (global.app.logDraft.characterId = val)}
 				required
 				aria-label="Character"
 			>
