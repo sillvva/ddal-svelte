@@ -1,4 +1,3 @@
-import { query } from "$app/server";
 import { highlighterConfig, highlighterThemeDark, highlighterThemeLight } from "#lib/constants.js";
 import { APP_LOGS_PAGE_SIZE } from "#lib/pagination.js";
 import { userIdSchema } from "#lib/schemas.js";
@@ -7,6 +6,7 @@ import { run } from "#lib/server/effect/runtime.js";
 import { AdminService, validKeys } from "#lib/server/effect/services/admin.js";
 import { StorageService } from "#lib/server/effect/services/storage.js";
 import { getTrace } from "#lib/util.js";
+import { query } from "$app/server";
 import { DateTime, Effect } from "effect";
 import { getSingletonHighlighter } from "shiki";
 import * as v from "valibot";
@@ -17,7 +17,7 @@ export const getBaseSearch = query(() =>
 		const today = yield* DateTime.now;
 		const weekAgo = today.pipe(DateTime.subtract({ days: 7 }));
 		const range = `${DateTime.formatIsoDateUtc(weekAgo)}..${DateTime.formatIsoDateUtc(today)}`;
-		return { query: `date:${range}`, validKeys };
+		return { query: `level:warn date:${range}`, validKeys };
 	})
 );
 
@@ -35,8 +35,7 @@ export const getAppLogs = guardedQuery(
 		const { logs, metadata, pagination } = yield* Admin.get.logs(search, { page, pageSize: APP_LOGS_PAGE_SIZE }).pipe(
 			Effect.map(({ logs, metadata, pagination }) => ({
 				logs: logs.map((log) => {
-					const context =
-						log.annotations.context ?? (log.annotations as { extra?: Record<string, unknown> }).extra ?? {};
+					const context = log.annotations.context ?? (log.annotations as { extra?: Record<string, unknown> }).extra ?? {};
 					const err = context.error as { stack?: string } | undefined;
 					const annStack = context.stack as string | undefined;
 					delete context.stack;

@@ -21,9 +21,10 @@
 		}
 	);
 
+	const baseSearch = $derived(await API.admin.queries.getBaseSearch());
 	const searchQuery = $derived(params.s ?? "");
 	const currentPage = $derived(params.p !== null && Number.isFinite(params.p) && params.p >= 1 ? Math.floor(params.p) : 1);
-	const logsQueryArgs = $derived({ search: searchQuery, page: currentPage });
+	const logsQueryArgs = $derived({ search: searchQuery || baseSearch.query, page: currentPage });
 	const logsQuery = $derived(API.admin.queries.getAppLogs(logsQueryArgs));
 
 	$effect(() => {
@@ -55,11 +56,11 @@
 		timeStyle: "long"
 	});
 
-	let syntaxReference = $state("");
+	let logSearchReference = $state("");
 
-	async function openSyntaxReference() {
-		if (!syntaxReference) {
-			syntaxReference = await fetch("/syntax-reference.md").then((res) => res.text());
+	async function openLogSearchReference() {
+		if (!logSearchReference) {
+			logSearchReference = await fetch("/log-search-reference.md").then((res) => res.text());
 		}
 
 		goto("", {
@@ -67,8 +68,8 @@
 			state: {
 				modal: {
 					type: "text",
-					name: "Syntax Reference",
-					description: syntaxReference,
+					name: "Log Search Reference",
+					description: logSearchReference,
 					width: "64rem",
 					maxWidth: "60vw",
 					maxHeight: "80vh"
@@ -78,12 +79,10 @@
 	}
 </script>
 
-<Head title="App Logs" />
-
-<NavMenu base crumbs={[{ title: "Logs", href: "admin/logs" }]} />
-
 <svelte:boundary>
-	{const baseSearch = $derived(await API.admin.queries.getBaseSearch())}
+	<Head title="App Logs" />
+
+	<NavMenu base crumbs={[{ title: "Logs", href: "admin/logs" }]} />
 
 	<section class="flex flex-col gap-1">
 		<div class="flex flex-wrap items-center justify-between gap-2">
@@ -102,11 +101,11 @@
 							aria-label="Search"
 							placeholder={baseSearch.query ?? ""}
 						/>
-						<div class="tooltip max-sm:hidden" data-tip="Syntax Reference">
+						<div class="tooltip max-sm:hidden" data-tip="Log Search Reference">
 							<button
 								class="btn join-item border border-base-content/20 sm:btn-sm"
-								aria-label="Syntax Reference"
-								onclick={openSyntaxReference}
+								aria-label="Log Search Reference"
+								onclick={openLogSearchReference}
 							>
 								<span class="iconify size-6 mdi--help-circle sm:size-4"></span>
 							</button>
