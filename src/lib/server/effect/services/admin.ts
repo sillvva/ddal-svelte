@@ -91,11 +91,6 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 										},
 										limit: 1
 									}
-								},
-								where: {
-									role: {
-										ne: "admin"
-									}
 								}
 							})
 						).pipe(Effect.map((users) => users.sort((a, b) => sorter(a.name.toLowerCase(), b.name.toLowerCase()))));

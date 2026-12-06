@@ -169,6 +169,7 @@
 											type="button"
 											class="btn btn-error btn-sm"
 											aria-label="Ban {user.name}"
+											disabled={user.role === "admin"}
 											onclick={async (e) => {
 												const form = e.currentTarget.form;
 												const banReason = prompt("Reason for ban")?.trim();
