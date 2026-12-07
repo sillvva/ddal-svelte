@@ -1,5 +1,5 @@
 import type { FullCharacterData } from "#lib/server/effect/services/characters.js";
-import { omit } from "@sillvva/utils";
+import { omit, pick } from "@sillvva/utils";
 import * as v from "valibot";
 import { BLANK_CHARACTER, PASSKEY_PLACEHOLDER_EMAIL_DOMAIN, PROVIDERS, themeGroups, themes } from "./constants";
 import { defaultTimelineLog, dmLogHasRewards, dmLogRewardsNoAssignmentMessage, logSort } from "./entities";
@@ -70,9 +70,9 @@ export const emptyToNull = <T extends v.GenericSchema>(schema: T) =>
 	);
 
 export const integer = v.pipe(v.number(), v.integer());
+const baseDate = v.pipe(v.number("Required"), v.minValue(new Date(2014, 0).getTime(), "Date must be 2014 or later"));
 export const date = v.pipe(
-	v.number("Required"),
-	v.minValue(new Date(2014, 0).getTime(), "Date must be 2014 or later"),
+	baseDate,
 	v.transform((input) => new Date(input)),
 	v.date()
 );
@@ -239,16 +239,10 @@ export const logDraftIdSchema = brandedId("LogDraftId");
 export type LogDraftIdParam = v.InferOutput<typeof logDraftIdParamSchema>;
 export const logDraftIdParamSchema = v.union([logDraftIdSchema, v.literal("new")]);
 
-/**
- * Log date as epoch milliseconds. Drafts started with New Player Draft have one.
- * Copied logs don't, so a log filled from them keeps its own date.
- */
-const draftDate = v.pipe(v.number("Required"), v.minValue(new Date(2014, 0).getTime(), "Date must be 2014 or later"));
-
 /** Drafts saved while the date was nullable stored `null` for "no date". */
 const storedDraftDate = v.optional(
 	v.pipe(
-		v.nullable(draftDate),
+		v.nullable(baseDate),
 		v.transform((value) => value ?? undefined)
 	)
 );
@@ -258,29 +252,28 @@ const storedDraftDate = v.optional(
  * Field limits come from `logSchema`.
  */
 const logDraftEntries = {
-	name: logSchema.entries.name,
-	date: v.optional(draftDate),
-	timezone: logSchema.entries.timezone,
-	type: logSchema.entries.type,
-	experience: logSchema.entries.experience,
-	acp: logSchema.entries.acp,
-	tcp: logSchema.entries.tcp,
-	level: logSchema.entries.level,
-	gold: logSchema.entries.gold,
-	dtd: logSchema.entries.dtd,
-	description: logSchema.entries.description,
-	magicItemsGained: logSchema.entries.magicItemsGained,
-	storyAwardsGained: logSchema.entries.storyAwardsGained
+	...pick(logSchema.entries, [
+		"name",
+		"timezone",
+		"type",
+		"experience",
+		"acp",
+		"tcp",
+		"level",
+		"gold",
+		"dtd",
+		"description",
+		"magicItemsGained",
+		"storyAwardsGained"
+	]),
+	date: v.optional(baseDate)
 };
 
 /** Drafts saved before DM drafts existed have no kind and were all character drafts. */
 const characterDraftEntries = {
 	kind: v.optional(v.literal("character"), "character"),
 	...logDraftEntries,
-	dm: v.object({
-		name: logSchema.entries.dm.entries.name,
-		DCI: logSchema.entries.dm.entries.DCI
-	})
+	dm: v.object(pick(logSchema.entries.dm.entries, ["name", "DCI"]))
 };
 
 /** A DM log's DM is always the user saving it, so a DM draft carries no DM. */

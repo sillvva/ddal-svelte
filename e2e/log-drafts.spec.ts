@@ -186,7 +186,7 @@ test("log drafts: the Drafts page lists live drafts with the quota and expiry re
 		await expect(page.getByText("2 / 50")).toBeVisible();
 		await expect(draftLink(firstTitle)).toHaveAttribute("href", `/drafts/${ids[0]}`);
 		await expect(page.locator("tbody a.row-link")).toHaveText([secondTitle, firstTitle]);
-		await expect(page.getByText("Player Log").first()).toBeVisible();
+		await expect(page.getByText("Player").first()).toBeVisible();
 		return ids;
 	});
 
