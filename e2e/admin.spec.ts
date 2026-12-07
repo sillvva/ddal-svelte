@@ -32,7 +32,7 @@ function toast(page: Page, message: string | RegExp) {
 }
 
 async function searchUsers(page: Page, query: string) {
-	const input = page.getByPlaceholder("Search by name, email, role, etc.");
+	const input = page.getByPlaceholder("desc:lastSessionAt");
 	const quoted = `"${query}"`;
 	await input.fill(quoted);
 	// Admin search debounces 300ms before shallow ?s= navigation; wait so a later search cannot abort clicks.
@@ -77,7 +77,7 @@ test("admin access: only admins can open admin pages and call admin endpoints", 
 		}
 	});
 
-	await test.step("admins can navigate admin pages and search non-admin users", async () => {
+	await test.step("admins can navigate admin pages and search users", async () => {
 		const { page } = admin;
 		await expect(adminMenuButton(page)).toBeVisible();
 		await openAdminPage(page, "Users");
@@ -85,8 +85,8 @@ test("admin access: only admins can open admin pages and call admin endpoints", 
 
 		await expect(userRow(page, member.handle)).toBeVisible();
 		await expect(userRow(page, otherMember.handle)).toBeVisible();
-		await expect(userRow(page, admin.handle)).toHaveCount(0);
-		await expect(userRow(page, otherAdmin.handle)).toHaveCount(0);
+		await expect(userRow(page, admin.handle)).toHaveCount(1);
+		await expect(userRow(page, otherAdmin.handle)).toHaveCount(1);
 
 		await searchUsers(page, member.handle);
 		await expect(userRow(page, member.handle)).toBeVisible();
