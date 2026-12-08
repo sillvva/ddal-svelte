@@ -19,7 +19,7 @@ test("logged-out visitors are sent to sign in", async ({ users }) => {
 });
 
 test("signing in returns to the page that asked for it", async ({ users }) => {
-	const user = await users.signUp({ label: "return" });
+	const user = await users.signUp({ label: "return", passkey: true });
 	const { context } = user;
 	await context.clearCookies();
 	// The signed-in page reacts to losing its session. Its navigation would abort ours.

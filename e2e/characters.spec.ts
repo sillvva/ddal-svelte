@@ -11,6 +11,7 @@ test("characters: create, portrait, edit, search, and delete", async ({ users })
 	let portraitKey = "";
 
 	await test.step("create the first character with a portrait", async () => {
+		await page.goto("/characters");
 		await page.getByRole("link", { name: "Create your first character" }).click();
 		await page.waitForURL(/\/characters\/new\/edit$/);
 		await fillCharacterForm(page, { name: characterName, race: "Elf", className: "Fighter" });

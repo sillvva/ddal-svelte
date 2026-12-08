@@ -5,10 +5,12 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import devtoolsJson from "vite-plugin-devtools-json";
 
+const isE2E = process.env.E2E_TEST === "1";
+
 export default defineConfig({
 	plugins: [
 		tailwindcss(),
-		svelteDevtools(),
+		...(!isE2E ? [svelteDevtools()] : []),
 		sveltekit({
 			// adapter-auto only supports some environments, see https://kit.svelte.dev/docs/adapter-auto for a list.
 			// If your environment is not supported or you settled on a specific environment, switch out the adapter.
@@ -24,7 +26,7 @@ export default defineConfig({
 				}
 			}
 		}),
-		devtoolsJson()
+		...(!isE2E ? [devtoolsJson()] : [])
 	],
 	server: {
 		fs: {
@@ -35,7 +37,5 @@ export default defineConfig({
 		},
 		forwardConsole: false
 	},
-	devtools: {
-		apply: "serve"
-	}
+	...(!isE2E ? { devtools: { apply: "serve" } } : {})
 });

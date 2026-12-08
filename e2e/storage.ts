@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, HeadObjectCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, DeleteObjectsCommand, HeadObjectCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 
 const UUID = "[0-9a-f-]{36}";
 const FILE = "[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}\\.(webp|jpg)";
@@ -121,12 +121,33 @@ export async function deleteObject(key: string) {
 	}
 }
 
+export async function deleteObjects(keys: string[]) {
+	const valid = keys.filter((key) => {
+		if (!isAppImageKey(key)) throw new Error(`Refusing to delete an object outside image storage: ${key}`);
+		return true;
+	});
+	if (!valid.length) return 0;
+
+	let deleted = 0;
+	for (let i = 0; i < valid.length; i += 1000) {
+		const chunk = valid.slice(i, i + 1000);
+		const result = await s3().send(
+			new DeleteObjectsCommand({
+				Bucket: bucket(),
+				Delete: { Objects: chunk.map((Key) => ({ Key })), Quiet: false }
+			})
+		);
+		deleted += result.Deleted?.length ?? 0;
+	}
+	return deleted;
+}
+
 export async function waitUntilMissing(key: string, timeoutMs = 20_000) {
 	const started = Date.now();
 	for (;;) {
 		if (!(await objectExists(key))) return;
 		if (Date.now() - started > timeoutMs) throw new Error(`Stored image was not deleted: ${key}`);
-		await new Promise((resolve) => setTimeout(resolve, 400));
+		await new Promise((resolve) => setTimeout(resolve, 150));
 	}
 }
 

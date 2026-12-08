@@ -1,15 +1,125 @@
+import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { v7 } from "uuid";
 
-export async function withSql<T>(fn: (sql: postgres.Sql) => Promise<T>) {
+const BLANK_CHARACTER = "/images/blank-character.jpg";
+
+let sharedSql: postgres.Sql | null = null;
+let sharedSqlUrl: string | null = null;
+
+function getSql() {
 	const databaseUrl = process.env.DATABASE_URL;
 	if (!databaseUrl) throw new Error("DATABASE_URL is not set. REMOTE_DB_URL is never used.");
-	const sql = postgres(databaseUrl, { prepare: false, max: 1 });
-	try {
-		return await fn(sql);
-	} finally {
-		await sql.end();
+	if (!sharedSql || sharedSqlUrl !== databaseUrl) {
+		sharedSql = postgres(databaseUrl, { prepare: false, max: 4, idle_timeout: 5, max_lifetime: 60 });
+		sharedSqlUrl = databaseUrl;
 	}
+	return sharedSql;
+}
+
+export async function withSql<T>(fn: (sql: postgres.Sql) => Promise<T>) {
+	return fn(getSql());
+}
+
+export interface SeededUser {
+	id: string;
+	sessionToken: string;
+}
+
+/** Creates an onboarded user and active 30-day session directly in Postgres. */
+export async function createSeededUser(params: {
+	handle: string;
+	email: string;
+	role: "user" | "admin";
+}): Promise<SeededUser> {
+	const id = v7();
+	const sessionId = v7();
+	const sessionToken = randomBytes(24).toString("base64url");
+	await withSql(async (sql) => {
+		await sql.begin(async (tx) => {
+			await tx`
+				insert into "user" (id, name, email, "emailVerified", image, onboarded, role)
+				values (${id}, ${params.handle}, ${params.email}, false, ${BLANK_CHARACTER}, true, ${params.role})
+			`;
+			await tx`
+				insert into session (id, "sessionToken", "userId", expires)
+				values (${sessionId}, ${sessionToken}, ${id}, (now() at time zone 'utc') + interval '30 days')
+			`;
+		});
+	});
+	return { id, sessionToken };
+}
+
+export interface SeededReloadRecords {
+	characterId: string;
+	secondCharacterId: string;
+	dmId: string;
+	userDmId: string;
+	gainLogId: string;
+	purchaseLogId: string;
+	dmLogId: string;
+	secondDmLogId: string;
+}
+
+/** Seeds the characters, DMs, logs, and DM logs used by the reload spec without repeating UI forms. */
+export async function seedReloadRecords(params: {
+	userId: string;
+	handle: string;
+	characterName: string;
+	secondCharacterName: string;
+	dmName: string;
+	dmLogTitle: string;
+	secondDmLogTitle: string;
+}): Promise<SeededReloadRecords> {
+	const characterId = v7();
+	const secondCharacterId = v7();
+	const userDmId = v7();
+	const dmId = v7();
+	const gainLogId = v7();
+	const purchaseLogId = v7();
+	const dmLogId = v7();
+	const secondDmLogId = v7();
+	const itemId = v7();
+
+	await withSql(async (sql) => {
+		await sql.begin(async (tx) => {
+			await tx`
+				insert into character (id, name, race, class, campaign, image_url, character_sheet_url, "userId", created_at)
+				values
+					(${characterId}, ${params.characterName}, 'Elf', 'Fighter', 'E2E Campaign', '', '', ${params.userId}, now() at time zone 'utc'),
+					(${secondCharacterId}, ${params.secondCharacterName}, 'Dwarf', 'Cleric', 'E2E Campaign', '', '', ${params.userId}, now() at time zone 'utc')
+			`;
+			await tx`
+				insert into dungeonmaster (id, name, "DCI", user_id, is_user)
+				values
+					(${userDmId}, ${params.handle}, '', ${params.userId}, true),
+					(${dmId}, ${params.dmName}, '', ${params.userId}, false)
+			`;
+			await tx`
+				insert into log (id, date, name, description, type, "dungeonMasterId", is_dm_log, experience, acp, tcp, level, gold, dtd, "characterId", created_at)
+				values
+					(${gainLogId}, now() at time zone 'utc', ${`E2E Item Gain ${params.handle}`}, '', 'game', ${dmId}, false, 0, 0, 0, 0, 0, 0, ${characterId}, now() at time zone 'utc'),
+					(${purchaseLogId}, now() at time zone 'utc', ${`E2E Purchase ${params.handle}`}, '', 'nongame', ${userDmId}, false, 0, 0, 0, 0, 25, 0, ${characterId}, now() at time zone 'utc'),
+					(${dmLogId}, now() at time zone 'utc', ${params.dmLogTitle}, '', 'game', ${userDmId}, true, 0, 0, 0, 1, 0, 0, ${characterId}, now() at time zone 'utc'),
+					(${secondDmLogId}, now() at time zone 'utc', ${params.secondDmLogTitle}, '', 'game', ${userDmId}, true, 0, 0, 0, 0, 0, 0, null, now() at time zone 'utc')
+			`;
+			await tx`
+				insert into magicitem (id, name, description, "logGainedId")
+				values (${itemId}, ${`Cloak ${params.handle}`}, '', ${gainLogId})
+			`;
+		});
+	});
+
+	return {
+		characterId,
+		secondCharacterId,
+		dmId,
+		userDmId,
+		gainLogId,
+		purchaseLogId,
+		dmLogId,
+		secondDmLogId
+	};
 }
 
 export interface CharacterRow {
