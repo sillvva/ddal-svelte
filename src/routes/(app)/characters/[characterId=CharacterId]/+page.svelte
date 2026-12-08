@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { hotkey } from "#lib/attachments.js";
 	import { authClient } from "#lib/auth.js";
-	import CopyLogDraft from "#lib/components/copy-log-draft.svelte";
+	import CopyLogDraft from "#lib/components/log-drafts/copy.svelte";
 	import Error from "#lib/components/error.svelte";
 	import Head from "#lib/components/head.svelte";
 	import Items from "#lib/components/items.svelte";

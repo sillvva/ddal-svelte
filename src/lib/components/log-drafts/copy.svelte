@@ -5,8 +5,8 @@
 	import * as API from "#lib/remote/index.js";
 	import type { LogId } from "#lib/schemas.js";
 	import { parseEffectResult } from "#lib/util.js";
-	import Link from "./link.svelte";
-	import LogDraftShare from "./log-draft-share.svelte";
+	import Link from "#lib/components/link.svelte";
+	import LogDraftShare from "./share.svelte";
 
 	interface Props {
 		logId: LogId;

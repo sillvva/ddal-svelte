@@ -9,7 +9,7 @@
 	import RemoteForm from "#lib/components/forms/remote-form.svelte";
 	import Submit from "#lib/components/forms/submit.svelte";
 	import Head from "#lib/components/head.svelte";
-	import LogDraftShare from "#lib/components/log-draft-share.svelte";
+	import LogDraftShare from "#lib/components/log-drafts/share.svelte";
 	import NavMenu from "#lib/components/nav-menu.svelte";
 	import { proxify, successToast } from "#lib/factories.svelte.js";
 	import { LOG_DRAFT_LIMIT, advancementType } from "#lib/log-draft.js";

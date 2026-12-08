@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Head from "#lib/components/head.svelte";
 	import Link from "#lib/components/link.svelte";
-	import LogDraftFaq from "#lib/components/log-draft-faq.svelte";
+	import LogDraftFaq from "#lib/components/log-drafts/faq.svelte";
 	import NavMenu from "#lib/components/nav-menu.svelte";
 	import { successToast } from "#lib/factories.svelte.js";
 	import { logDraftPath } from "#lib/log-draft.js";
