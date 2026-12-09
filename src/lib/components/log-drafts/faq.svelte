@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { LOG_DRAFT_LIMIT, LOG_DRAFT_TTL_MS } from "#lib/log-draft.js";
-	import Link from "./link.svelte";
+	import Link from "#lib/components/link.svelte";
 
 	const ttlDays = LOG_DRAFT_TTL_MS / (24 * 60 * 60 * 1000);
 </script>

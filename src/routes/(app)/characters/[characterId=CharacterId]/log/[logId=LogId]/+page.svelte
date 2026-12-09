@@ -1,5 +1,5 @@
 <script lang="ts">
-	import CopyLogDraft from "#lib/components/copy-log-draft.svelte";
+	import CopyLogDraft from "#lib/components/log-drafts/copy.svelte";
 	import Error from "#lib/components/error.svelte";
 	import AddDropItems from "#lib/components/forms/add-drop-items.svelte";
 	import Combobox from "#lib/components/forms/combobox.svelte";
@@ -12,7 +12,7 @@
 	import Submit from "#lib/components/forms/submit.svelte";
 	import Head from "#lib/components/head.svelte";
 	import NavMenu from "#lib/components/nav-menu.svelte";
-	import PopulateLogDraft from "#lib/components/populate-log-draft.svelte";
+	import PopulateLogDraft from "#lib/components/log-drafts/populate-log-draft.svelte";
 	import { defaultDM, getItemEntities } from "#lib/entities.js";
 	import { proxify } from "#lib/factories.svelte.js";
 	import { advancementType, applyDraftToLog } from "#lib/log-draft.js";

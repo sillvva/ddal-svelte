@@ -36,26 +36,27 @@
 
 	interface Props extends HTMLTextareaAttributes {
 		field: RemoteFormField<string>;
+		label?: string;
+		required?: boolean;
 		preview?: boolean;
 		minRows?: number;
 		maxRows?: number;
 		maxLength?: number;
 		/** Paste or drop image files to upload them into the notes as Markdown images. */
 		images?: boolean;
-		/** Refuse pasted or dropped images instead of uploading them. */
-		rejectImages?: boolean;
 		/** Called with the number of image uploads still running. */
 		onpending?: (count: number) => void;
 	}
 
 	let {
 		field,
+		label = "Notes",
+		required = false,
 		preview = false,
 		minRows,
 		maxRows,
 		maxLength,
 		images = false,
-		rejectImages = false,
 		onpending,
 		...rest
 	}: Props = $props();
@@ -222,11 +223,11 @@
 	}
 
 	function refuseImageTransfer(event: ClipboardEvent | DragEvent) {
-		if (!rejectImages || !isFileDrag(event instanceof DragEvent ? event.dataTransfer : event.clipboardData)) return false;
+		if (images || !isFileDrag(event instanceof DragEvent ? event.dataTransfer : event.clipboardData)) return false;
 		const files = imageFiles(event instanceof DragEvent ? event.dataTransfer : event.clipboardData);
 		if (!files.length) return false;
 		event.preventDefault();
-		errorToast("Images can't be uploaded to a log draft.");
+		errorToast("Image uploads aren't supported here. Link to an externally hosted image instead.");
 		return true;
 	}
 
@@ -240,7 +241,7 @@
 	}
 
 	function ondragenter(event: DragEvent) {
-		if (rejectImages && isFileDrag(event.dataTransfer)) {
+		if (!images && isFileDrag(event.dataTransfer)) {
 			event.preventDefault();
 			return;
 		}
@@ -252,7 +253,7 @@
 	}
 
 	function ondragover(event: DragEvent) {
-		if (rejectImages && isFileDrag(event.dataTransfer)) {
+		if (!images && isFileDrag(event.dataTransfer)) {
 			event.preventDefault();
 			if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
 			return;
@@ -431,11 +432,19 @@
 {/snippet}
 
 <label for={name} class="fieldset-legend">
-	<span>Notes</span>
+	<span>
+		{label}
+		{#if required}
+			<span class="text-error">*</span>
+		{/if}
+	</span>
 </label>
 <div>
 	<div
-		class="flex flex-wrap items-center justify-between rounded-t-lg border border-b-0 border-base-content/20 bg-base-200 [--tw-border-opacity:0.2]"
+		class={[
+			"flex flex-wrap items-center justify-between rounded-t-lg border border-b-0 bg-base-200 [--tw-border-opacity:0.2]",
+			issues?.length ? "border-error" : "border-base-content/20"
+		]}
 	>
 		{#if preview}
 			<div class="tabs-boxed tabs">
@@ -443,7 +452,7 @@
 				<input type="radio" role="tab" class="tab rounded-md!" aria-label="Preview" bind:group={mode} value="preview" />
 			</div>
 		{/if}
-		<div role="group" aria-label="Formatting" class="flex flex-wrap items-center gap-0.5 p-1">
+		<div role="group" aria-label="Formatting" class="flex flex-wrap items-center gap-0.5 py-1">
 			{@render tool("Bold", "mdi--format-bold", inline("bold"))}
 			{@render tool("Italic", "mdi--format-italic", inline("italic"))}
 			{@render tool("Strikethrough", "mdi--format-strikethrough-variant", inline("strikethrough"))}
@@ -607,9 +616,11 @@
 		{...rest}
 		{name}
 		id={name}
+		aria-invalid={!!issues?.length || undefined}
 		bind:value={() => field.value(), (val) => field.set(val)}
 		class={[
 			"textarea-bordered textarea w-full rounded-t-none rounded-b-lg focus:border-primary data-[state=preview]:hidden max-sm:text-base",
+			!!issues?.length && "border-error focus:border-error",
 			dragDepth > 0 && "border-primary bg-primary/10"
 		]}
 		data-preview={preview}
@@ -637,7 +648,7 @@
 	{/if}
 </div>
 {#if !preview || mode !== "preview"}
-	<label for={name} class="fieldset-label justify-between">
+	<label for={name} class="mt-1 fieldset-label justify-between">
 		{#if issues?.length}
 			<span class="rounded-lg bg-error px-2 py-1 text-pretty text-error-content">
 				{issues.map((issue) => issue.message).join(" ")}
@@ -653,9 +664,9 @@
 				<span class="iconify mdi--question-mark-circle"></span>
 			</span>
 		{/if}
-		{#if !issues?.length && maxLength}
-			<span class="tooltip tooltip-bottom flex items-center gap-1">
-				{graphemeCount.toLocaleString()} / {maxLength.toLocaleString()}
+		{#if maxLength}
+			<span class={["tooltip tooltip-bottom flex shrink-0 items-center gap-1", graphemeCount > maxLength && "text-error"]}>
+				{graphemeCount.toLocaleString()}/{maxLength.toLocaleString()}
 			</span>
 		{/if}
 	</label>

@@ -186,7 +186,7 @@ test("log drafts: the Drafts page lists live drafts with the quota and expiry re
 		await expect(page.getByText("2 / 50")).toBeVisible();
 		await expect(draftLink(firstTitle)).toHaveAttribute("href", `/drafts/${ids[0]}`);
 		await expect(page.locator("tbody a.row-link")).toHaveText([secondTitle, firstTitle]);
-		await expect(page.getByText("Player Log").first()).toBeVisible();
+		await expect(page.getByText("Player").first()).toBeVisible();
 		return ids;
 	});
 
@@ -239,7 +239,9 @@ test("log drafts: share as a DM, open the link, fill a log, and keep edits with 
 	await test.step("the draft form refuses images", async () => {
 		const { page } = dm;
 		await pasteFile(notesField(page), pngFile("map.png"));
-		await expect(errorToast(page, "Images can't be uploaded to a log draft.")).toBeVisible();
+		await expect(
+			errorToast(page, "Image uploads aren't supported here. Link to an externally hosted image instead.")
+		).toBeVisible();
 		await expect(notesField(page)).toHaveValue("");
 
 		const prepared = await callCommand(page, "src/lib/remote/images/actions.remote.ts", "prepareNoteImage", {

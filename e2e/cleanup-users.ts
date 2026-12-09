@@ -1,20 +1,34 @@
 import postgres from "postgres";
 import { assertLocalE2E, loadLocalEnv } from "./env.ts";
 import { readState, resetState } from "./state.ts";
-import { deleteObject, isAppImageKey, keyFromPublicUrl, listUserObjects } from "./storage.ts";
+import { deleteObjects, isAppImageKey, keyFromPublicUrl, listUserObjects } from "./storage.ts";
 
 const EMPTY_ID = "00000000-0000-7000-8000-000000000000";
+const R2_LIST_CONCURRENCY = 16;
 
 export interface CleanupResult {
 	users: number;
 	objects: number;
 }
 
+async function mapConcurrent<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+	const results = new Array<R>(items.length);
+	let next = 0;
+	const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+		while (next < items.length) {
+			const index = next++;
+			results[index] = await fn(items[index]!);
+		}
+	});
+	await Promise.all(workers);
+	return results;
+}
+
 export async function cleanupLeftoverE2EUsers(): Promise<CleanupResult> {
 	const databaseUrl = process.env.DATABASE_URL;
 	if (!databaseUrl) throw new Error("DATABASE_URL is not set. REMOTE_DB_URL is never used.");
 
-	const sql = postgres(databaseUrl, { prepare: false, max: 1 });
+	const sql = postgres(databaseUrl, { prepare: false, max: 4 });
 	try {
 		const extraIds = readState().userIds;
 		const ids = extraIds.length ? extraIds : [EMPTY_ID];
@@ -25,11 +39,59 @@ export async function cleanupLeftoverE2EUsers(): Promise<CleanupResult> {
 				or email like 'e2e-%@%'
 				or id in ${sql(ids)}
 		`;
-		const targets = new Set<string>([...users.map((user) => user.id), ...extraIds]);
-		let objects = 0;
-		for (const id of targets) {
-			objects += await deleteUserData(sql, id);
+		const targets = [...new Set<string>([...users.map((user) => user.id), ...extraIds])];
+		if (!targets.length) return { users: 0, objects: 0 };
+
+		const keys = new Set<string>(await knownKeysForUsers(sql, targets));
+		const listed = await mapConcurrent(targets, R2_LIST_CONCURRENCY, async (userId) => {
+			try {
+				return await listUserObjects(userId);
+			} catch (cause) {
+				const message = cause instanceof Error ? cause.message : "Could not list stored images";
+				console.warn(`Could not list images for ${userId}: ${message}`);
+				return [];
+			}
+		});
+		for (const userKeys of listed) {
+			for (const key of userKeys) keys.add(key);
 		}
+
+		const appKeys = [...keys].filter(isAppImageKey);
+		let objects = await deleteObjects(appKeys);
+
+		const userPrefixes = targets.map((id) => `users/${id}/%`);
+		const tempPrefixes = targets.map((id) => `tmp/users/${id}/%`);
+		await sql.begin(async (tx) => {
+			await tx`
+				delete from log
+				where "dungeonMasterId" in (select id from dungeonmaster where user_id in ${sql(targets)})
+					or "characterId" in (select id from character where "userId" in ${sql(targets)})
+			`;
+			await tx`
+				delete from pending_object_deletion
+				where object_key like any(${userPrefixes})
+					or object_key like any(${tempPrefixes})
+			`;
+			await tx`delete from "user" where id in ${sql(targets)}`;
+		});
+
+		if (appKeys.length > 0) {
+			const remaining = new Set<string>();
+			const secondPass = await mapConcurrent(targets, R2_LIST_CONCURRENCY, async (userId) => {
+				try {
+					return await listUserObjects(userId);
+				} catch {
+					return [];
+				}
+			});
+			for (const userKeys of secondPass) {
+				for (const key of userKeys) {
+					if (isAppImageKey(key)) remaining.add(key);
+				}
+			}
+			objects += await deleteObjects([...remaining]);
+		}
+
 		return { users: users.length, objects };
 	} finally {
 		await sql.end();
@@ -46,58 +108,12 @@ export async function globalCleanup() {
 	resetState();
 }
 
-async function deleteUserData(sql: postgres.Sql, userId: string) {
-	const keys = new Set<string>();
-	for (const key of await knownKeys(sql, userId)) keys.add(key);
-	try {
-		for (const key of await listUserObjects(userId)) keys.add(key);
-	} catch (cause) {
-		const message = cause instanceof Error ? cause.message : "Could not list stored images";
-		console.warn(`Could not list images for ${userId}: ${message}`);
-	}
-
-	let objects = 0;
-	for (const key of keys) {
-		if (!isAppImageKey(key)) continue;
-		if (await deleteObject(key)) objects += 1;
-	}
-
-	const userPrefix = `users/${userId}/%`;
-	const temporaryPrefix = `tmp/users/${userId}/%`;
-	await sql.begin(async (tx) => {
-		await tx`
-			delete from log
-			where "dungeonMasterId" in (select id from dungeonmaster where user_id = ${userId})
-				or "characterId" in (select id from character where "userId" = ${userId})
-		`;
-		await tx`
-			delete from pending_object_deletion
-			where object_key like ${userPrefix}
-				or object_key like ${temporaryPrefix}
-		`;
-		await tx`delete from "user" where id = ${userId}`;
-	});
-
-	try {
-		for (const key of await listUserObjects(userId)) {
-			if (await deleteObject(key)) objects += 1;
-		}
-	} catch {
-		// The first list already warned. Known keys were deleted above.
-	}
-	return objects;
-}
-
-async function knownKeys(sql: postgres.Sql, userId: string) {
-	const uploads = await sql<{ object_key: string }[]>`
-		select object_key from image_upload where user_id = ${userId}
-	`;
-	const portraits = await sql<{ image_url: string }[]>`
-		select image_url from character where "userId" = ${userId}
-	`;
-	const avatars = await sql<{ image: string | null }[]>`
-		select image from "user" where id = ${userId}
-	`;
+async function knownKeysForUsers(sql: postgres.Sql, userIds: string[]) {
+	const [uploads, portraits, avatars] = await Promise.all([
+		sql<{ object_key: string }[]>`select object_key from image_upload where user_id in ${sql(userIds)}`,
+		sql<{ image_url: string }[]>`select image_url from character where "userId" in ${sql(userIds)}`,
+		sql<{ image: string | null }[]>`select image from "user" where id in ${sql(userIds)}`
+	]);
 	const keys = new Set<string>();
 	for (const row of uploads) {
 		if (isAppImageKey(row.object_key)) keys.add(row.object_key);

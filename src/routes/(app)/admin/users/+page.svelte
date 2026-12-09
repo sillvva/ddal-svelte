@@ -7,32 +7,43 @@
 	import { errorToast, successToast } from "#lib/factories.svelte.js";
 	import * as API from "#lib/remote/index.js";
 	import { getPageSearchValue } from "#lib/search.js";
+	import { getGlobal } from "#lib/stores.svelte.js";
+	import { formatDate } from "#lib/util.js";
 	import { page } from "$app/state";
 	import { JSONSearchParser } from "@sillvva/search/json";
 	import { toJSObjectNotation } from "@sillvva/utils";
 	import { tick } from "svelte";
 
+	const global = getGlobal();
+	const timezone = $derived(global.app.settings.timezone);
+
 	const searchKey = "s";
 	const search = $derived(getPageSearchValue(page, searchKey));
+	const defaultSearch = "desc:lastSessionAt";
+	const searchValue = $derived(search.trim() || defaultSearch);
 
+	const validKeys = ["id", "name", "email", "role", "banned", "characters", "createdAt", "lastSessionAt"] as const;
 	const users = $derived(await API.admin.queries.getUsers());
 	const parser = $derived(
 		new JSONSearchParser(users, {
 			defaultKey: "name",
-			validKeys: ["id", "name", "email", "role", "banned", "characters"]
+			validKeys
 		})
 	);
 
-	const results = $derived(search.trim() ? parser.filter(search) : users);
+	const results = $derived(searchValue ? parser.filter(searchValue) : users);
 </script>
 
 <Head title="Users" />
 
 <NavMenu base crumbs={[{ title: "Users", href: "admin/users" }]} />
 
-<section class="flex flex-wrap items-center justify-between gap-2 max-sm:justify-end">
-	<div class="flex w-full gap-2 sm:max-w-md md:max-w-md">
-		<Search name={searchKey} placeholder="Search by name, email, role, etc." />
+<section class="flex flex-wrap items-start justify-between gap-2 max-sm:justify-end">
+	<div class="flex w-full flex-col gap-2 sm:max-w-md md:max-w-md">
+		<Search name={searchKey} placeholder={defaultSearch} />
+		<div class="label text-xs whitespace-normal">
+			Valid keys: {validKeys.join(", ")}
+		</div>
 	</div>
 	<span class="badge bg-base-300 badge-lg text-base-content">
 		{#if results.length < (users.length ?? 0)}
@@ -51,6 +62,7 @@
 					<td>Name</td>
 					<td class="text-center max-sm:hidden">Role</td>
 					<td class="text-center max-sm:hidden">Characters</td>
+					<td class="text-center max-md:hidden">Last Session</td>
 					<td class="w-0 max-xs:hidden"></td>
 				</tr>
 			</thead>
@@ -97,6 +109,9 @@
 						</td>
 						<td class="text-center max-sm:hidden">{user.role.toLocaleUpperCase()}</td>
 						<td class="text-center max-sm:hidden">{user.characters}</td>
+						<td class="text-center whitespace-nowrap max-md:hidden">
+							{user.lastSessionAt ? formatDate(user.lastSessionAt, timezone) : "Never"}
+						</td>
 						<td class="max-xs:hidden">
 							<div class="flex justify-end gap-2">
 								{const impersonateForm = $derived(API.admin.forms.impersonateUser.for(user.id))}
@@ -154,6 +169,7 @@
 											type="button"
 											class="btn btn-error btn-sm"
 											aria-label="Ban {user.name}"
+											disabled={user.role === "admin"}
 											onclick={async (e) => {
 												const form = e.currentTarget.form;
 												const banReason = prompt("Reason for ban")?.trim();

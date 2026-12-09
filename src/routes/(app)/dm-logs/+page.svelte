@@ -1,5 +1,5 @@
 <script lang="ts">
-	import CopyLogDraft from "#lib/components/copy-log-draft.svelte";
+	import CopyLogDraft from "#lib/components/log-drafts/copy.svelte";
 	import Head from "#lib/components/head.svelte";
 	import Items from "#lib/components/items.svelte";
 	import Link from "#lib/components/link.svelte";
@@ -121,7 +121,7 @@
 				tabindex="0"
 			>
 				<span
-					class="iconify size-5 data-[enabled=true]:mdi--account-clock data-[enabled=false]:mdi--account-clock-outline max-md:size-6"
+					class="iconify size-5 data-[enabled=false]:mdi--account-clock-outline data-[enabled=true]:mdi--account-clock max-md:size-6"
 					data-enabled={global.app.dmLogs.unassignedRewards}
 				></span>
 				<span class="max-sm:hidden">Unassigned</span>

@@ -10,6 +10,7 @@
 // Skips with exit 0 when SKIP_R2_CLEAN=1, or when R2_BUCKET, R2_ENDPOINT, R2_ACCESS_KEY_ID, or
 // R2_SECRET_ACCESS_KEY is missing (CI has no secrets). Exits 1 on a refusal or an error. Never prints secrets.
 import { DeleteObjectsCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
+import { addDeleteObjectsContentMd5 } from "../src/lib/server/images/s3-delete-md5.ts";
 
 export const PRODUCTION_BUCKET = "ddal-uploads";
 export const DEFAULT_DEV_BUCKET = "ddal-uploads-dev";
@@ -87,13 +88,15 @@ export async function emptyBucket(ops: BucketOps, bucket: string) {
 }
 
 function s3Ops(plan: Extract<CleanPlan, { action: "clean" }>): BucketOps {
-	const client = new S3Client({
-		region: "auto",
-		endpoint: plan.endpoint.replace(/\/+$/, ""),
-		credentials: { accessKeyId: plan.accessKeyId, secretAccessKey: plan.secretAccessKey },
-		requestChecksumCalculation: "WHEN_REQUIRED",
-		responseChecksumValidation: "WHEN_REQUIRED"
-	});
+	const client = addDeleteObjectsContentMd5(
+		new S3Client({
+			region: "auto",
+			endpoint: plan.endpoint.replace(/\/+$/, ""),
+			credentials: { accessKeyId: plan.accessKeyId, secretAccessKey: plan.secretAccessKey },
+			requestChecksumCalculation: "WHEN_REQUIRED",
+			responseChecksumValidation: "WHEN_REQUIRED"
+		})
+	);
 	return {
 		async list(bucket, token) {
 			const page = await client.send(new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: token }));

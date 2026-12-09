@@ -72,6 +72,7 @@ export const banUser = guardedForm(
 
 		if (user.role === "admin") throw invalid("Cannot ban admins");
 		if (user.banned) throw invalid("User is already banned");
+		if (!banReason.trim()) throw invalid("Ban reason is required");
 
 		const banned = yield* Effect.tryPromise(() =>
 			Auth.api.banUser({

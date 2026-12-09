@@ -12,6 +12,7 @@
 	import { getLocalTimeZone } from "@internationalized/date";
 	import { isTupleOfAtLeast } from "@sillvva/utils";
 	import { onMount, tick } from "svelte";
+	import ContactDeveloperModal from "./contact-developer-modal.svelte";
 	import Passkeys from "./passkeys.svelte";
 	import ThemeSwitcher from "./theme-switcher.svelte";
 
@@ -21,7 +22,7 @@
 
 	let { open = $bindable(false) }: Props = $props();
 
-	const { user, session } = $derived(await API.app.queries.request());
+	const { user, session, canContactDeveloper } = $derived(await API.app.queries.request());
 	const global = getGlobal();
 
 	let deleteConfirmOpen = $state(false);
@@ -30,6 +31,10 @@
 	let avatarOpen = $state(false);
 	let avatarUploading = $state(false);
 	let stagedAvatar = $state<{ uploadId: ImageUploadId; imageUrl: string } | null>(null);
+	let contactOpen = $state(false);
+	let contactPageUrl = $state("");
+	let contactUserAgent = $state("");
+	let contactInstanceKey = $state(0);
 
 	const canEditAvatar = $derived(!!user && user.accounts.length === 0);
 	const avatarSavePending = $derived(!!API.images.actions.saveAvatar.pending);
@@ -64,6 +69,14 @@
 		if (!canEditAvatar || avatarUploading || avatarSavePending) return;
 		stagedAvatar = null;
 		avatarOpen = true;
+	}
+
+	function openContactDeveloper() {
+		contactPageUrl = window.location.href;
+		contactUserAgent = navigator.userAgent;
+		contactInstanceKey += 1;
+		open = false;
+		contactOpen = true;
 	}
 
 	function closeAvatar() {
@@ -420,12 +433,14 @@
 					Github
 				</a>
 			</li>
-			<li>
-				<a href="https://github.com/sillvva/ddal-svelte/issues" target="_blank" rel="noreferrer noopener">
-					<span class="iconify size-6 mdi--bug"></span>
-					Report a bug
-				</a>
-			</li>
+			{#if canContactDeveloper}
+				<li>
+					<button type="button" onclick={openContactDeveloper}>
+						<span class="iconify size-6 mdi--message-text-outline"></span>
+						Contact the developer
+					</button>
+				</li>
+			{/if}
 			<li>
 				<a href="https://matt.dekok.dev" target="_blank" rel="noreferrer noopener">
 					<span class="iconify size-6 mdi--information-outline"></span>
@@ -569,6 +584,13 @@
 		</div>
 		<button type="button" class="modal-backdrop" onclick={closeDeleteConfirm} aria-label="Close">✕</button>
 	</dialog>
+
+	<ContactDeveloperModal
+		bind:open={contactOpen}
+		pageUrl={contactPageUrl}
+		userAgent={contactUserAgent}
+		instanceKey={contactInstanceKey}
+	/>
 {/if}
 
 <style>

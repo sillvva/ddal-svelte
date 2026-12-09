@@ -81,11 +81,15 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 										columns: {
 											id: true
 										}
-									}
-								},
-								where: {
-									role: {
-										ne: "admin"
+									},
+									sessions: {
+										columns: {
+											createdAt: true
+										},
+										orderBy: {
+											createdAt: "desc"
+										},
+										limit: 1
 									}
 								}
 							})

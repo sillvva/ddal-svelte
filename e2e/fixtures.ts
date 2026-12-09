@@ -1,6 +1,7 @@
 import { test as base, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { makeSignature } from "better-auth/crypto";
 import { userIdForSessionCookies } from "./cleanup-users.ts";
-import { setUserRole } from "./db.ts";
+import { createSeededUser, setUserRole } from "./db.ts";
 import { assertLocalE2E, localBaseURL } from "./env.ts";
 import { rememberUser } from "./state.ts";
 import { acceptDialogs, installPasskeyAuthenticator, settleNavigations } from "./ui.ts";
@@ -36,6 +37,8 @@ export interface SignUpOptions extends SessionOptions {
 	label?: string;
 	/** Leave the account on `/onboarding`. */
 	onboard?: boolean;
+	/** Use the full passkey registration UI instead of fast DB+cookie provisioning. */
+	passkey?: boolean;
 	/** Promote the account to admin before finishing onboarding. */
 	role?: "user" | "admin";
 }
@@ -80,8 +83,31 @@ export async function openSession(browser: Browser, options: SessionOptions = {}
 	};
 }
 
-/** Signs up a new account with its own context and virtual passkey. */
+/** Signs up a new account. Uses fast DB + signed-cookie provisioning unless passkey/onboarding UI is requested. */
 export async function signUpUser(browser: Browser, options: SignUpOptions = {}): Promise<TestUser> {
+	const handle = ["e2e", options.label, uniqueStamp()].filter(Boolean).join("-");
+	const email = `${handle}@example.com`;
+	const authSecret = process.env.AUTH_SECRET;
+
+	if (options.onboard !== false && !options.passkey && authSecret) {
+		const [session, seeded] = await Promise.all([
+			openSession(browser, { logging: options.logging }),
+			createSeededUser({ handle, email, role: options.role ?? "user" })
+		]);
+		const signature = await makeSignature(seeded.sessionToken, authSecret);
+		await session.context.addCookies([
+			{
+				name: "better-auth.session_token",
+				value: encodeURIComponent(`${seeded.sessionToken}.${signature}`),
+				url: localBaseURL(),
+				httpOnly: true,
+				sameSite: "Lax"
+			}
+		]);
+		rememberUser(seeded.id);
+		return { ...session, id: seeded.id, handle, email };
+	}
+
 	const session = await openSession(browser, { logging: options.logging });
 	const { context, page } = session;
 	await installPasskeyAuthenticator(context);
@@ -97,8 +123,6 @@ export async function signUpUser(browser: Browser, options: SignUpOptions = {}):
 	rememberUser(id);
 	if (options.role === "admin") await setUserRole(id, "admin");
 
-	const handle = ["e2e", options.label, uniqueStamp()].filter(Boolean).join("-");
-	const email = `${handle}@example.com`;
 	if (options.onboard !== false) await finishOnboarding(page, handle, email);
 	return { ...session, id, handle, email };
 }
@@ -131,7 +155,7 @@ export const test = base.extend<{ users: Users }>({
 				return session;
 			}
 		});
-		for (const session of sessions) await session.context.close();
+		await Promise.all(sessions.map((session) => session.context.close()));
 	}
 });
 

@@ -32,7 +32,7 @@ function toast(page: Page, message: string | RegExp) {
 }
 
 async function searchUsers(page: Page, query: string) {
-	const input = page.getByPlaceholder("Search by name, email, role, etc.");
+	const input = page.getByPlaceholder("desc:lastSessionAt");
 	const quoted = `"${query}"`;
 	await input.fill(quoted);
 	// Admin search debounces 300ms before shallow ?s= navigation; wait so a later search cannot abort clicks.
@@ -58,6 +58,7 @@ test("admin access: only admins can open admin pages and call admin endpoints", 
 	});
 
 	await test.step("regular users do not see admin navigation and are redirected from admin pages", async () => {
+		await member.page.goto("/characters");
 		await expect(adminMenuButton(member.page)).toHaveCount(0);
 		for (const path of ["/admin/users", "/admin/logs"]) {
 			await member.page.goto(path);
@@ -77,16 +78,17 @@ test("admin access: only admins can open admin pages and call admin endpoints", 
 		}
 	});
 
-	await test.step("admins can navigate admin pages and search non-admin users", async () => {
+	await test.step("admins can navigate admin pages and search users", async () => {
 		const { page } = admin;
+		await page.goto("/characters");
 		await expect(adminMenuButton(page)).toBeVisible();
 		await openAdminPage(page, "Users");
 		await page.waitForURL(/\/admin\/users$/);
 
 		await expect(userRow(page, member.handle)).toBeVisible();
 		await expect(userRow(page, otherMember.handle)).toBeVisible();
-		await expect(userRow(page, admin.handle)).toHaveCount(0);
-		await expect(userRow(page, otherAdmin.handle)).toHaveCount(0);
+		await expect(userRow(page, admin.handle)).toHaveCount(1);
+		await expect(userRow(page, otherAdmin.handle)).toHaveCount(1);
 
 		await searchUsers(page, member.handle);
 		await expect(userRow(page, member.handle)).toBeVisible();
@@ -195,7 +197,7 @@ test("admin impersonation: impersonating a user switches sessions and stopping r
 test("admin ban and unban: banning revokes access, blocks impersonation, and unbanning restores access", async ({ users }) => {
 	const admin = await users.signUp({ label: "banadmin", role: "admin" });
 	const otherAdmin = await users.signUp({ label: "banadminb", role: "admin" });
-	const target = await users.signUp({ label: "bantarget" });
+	const target = await users.signUp({ label: "bantarget", passkey: true });
 	const bystander = await users.signUp({ label: "bystander" });
 
 	const targetCharacterName = `E2E Banned Hero ${target.handle}`;

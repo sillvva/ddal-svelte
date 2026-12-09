@@ -117,7 +117,15 @@ export const init: ServerInit = () => {
 
 	console.log("Initializing server...");
 
+	// Ctrl+C is delivered once per supervisor in the dev process tree (pnpm, op run,
+	// Vite re-signaling itself). The listener has to stay installed: removing it lets
+	// the next SIGINT hit Node's default and abort cleanup. Later deliveries no-op.
+	let shuttingDown = false;
+
 	const gracefulShutdown = async (signal: string) => {
+		if (shuttingDown) return;
+		shuttingDown = true;
+
 		console.log("\nShut down signal received:", chalk.bold(signal));
 
 		try {

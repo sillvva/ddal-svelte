@@ -2,10 +2,10 @@
 	import Error from "#lib/components/error.svelte";
 	import Head from "#lib/components/head.svelte";
 	import Link from "#lib/components/link.svelte";
-	import LogDraftCharacterPicker from "#lib/components/log-draft-character-picker.svelte";
-	import LogDraftFaq from "#lib/components/log-draft-faq.svelte";
+	import LogDraftCharacterPicker from "#lib/components/log-drafts/character-picker.svelte";
+	import LogDraftFaq from "#lib/components/log-drafts/faq.svelte";
 	import NavMenu from "#lib/components/nav-menu.svelte";
-	import StoreLogDraft from "#lib/components/store-log-draft.svelte";
+	import StoreLogDraft from "#lib/components/log-drafts/store.svelte";
 	import { logDraftMemory } from "#lib/log-draft.svelte.js";
 	import * as API from "#lib/remote/index.js";
 

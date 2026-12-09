@@ -19,11 +19,13 @@ import { AdminService } from "./services/admin";
 import { AuthService } from "./services/auth";
 import { CharacterService } from "./services/characters";
 import { DMService } from "./services/dms";
+import { IssueService } from "./services/issues";
 import { LogDraftService } from "./services/log-drafts";
 import { LogService } from "./services/logs";
 import { StorageService } from "./services/storage";
 
-export type Services = CharacterService | LogService | LogDraftService | DMService | AdminService | AuthService | StorageService;
+export type Services =
+	CharacterService | LogService | LogDraftService | DMService | AdminService | AuthService | StorageService | IssueService;
 export type AppRuntime = ManagedRuntime.ManagedRuntime<Services, never>;
 
 export const createAppRuntime = () => {
@@ -34,6 +36,7 @@ export const createAppRuntime = () => {
 		AdminService.layer,
 		CharacterService.layer,
 		DMService.layer,
+		IssueService.layer,
 		LogService.layer,
 		LogDraftService.layer,
 		StorageService.layer

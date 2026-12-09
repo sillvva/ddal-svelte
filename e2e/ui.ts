@@ -77,7 +77,7 @@ export function settleNavigations(page: Page) {
 	const waitForURL = page.waitForURL.bind(page);
 	page.goto = async (url, options) => {
 		const response = await goto(url, options);
-		await waitForHydration(page);
+		if (options?.waitUntil !== "commit") await waitForHydration(page);
 		return response;
 	};
 	page.waitForURL = async (url, options) => {

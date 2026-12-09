@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
+import { seedReloadRecords } from "./db.ts";
 import { expect, test } from "./fixtures.ts";
-import { createCharacter, createDmLog, createGameLog, dmIdOnCharacterPage, RECORD_ID } from "./records.ts";
+import { RECORD_ID } from "./records.ts";
 import { waitForHydration } from "./ui.ts";
 
 interface ReloadMarkers {
@@ -19,8 +20,8 @@ interface RecordReloadSeed {
 }
 
 test("character routes survive a full reload", async ({ users }) => {
-	const { page, handle } = await users.signUp({ label: "reloadchars" });
-	const { markers, paths } = await seedRecordReloadWorld(page, handle);
+	const { id, page, handle } = await users.signUp({ label: "reloadchars" });
+	const { markers, paths } = await seedRecordReloadWorld(id, handle);
 	await assertPathsReload(
 		page,
 		paths.filter((path) => path.startsWith("/characters")),
@@ -29,8 +30,8 @@ test("character routes survive a full reload", async ({ users }) => {
 });
 
 test("DM log routes survive a full reload", async ({ users }) => {
-	const { page, handle } = await users.signUp({ label: "reloaddmlogs" });
-	const { markers, paths } = await seedRecordReloadWorld(page, handle);
+	const { id, page, handle } = await users.signUp({ label: "reloaddmlogs" });
+	const { markers, paths } = await seedRecordReloadWorld(id, handle);
 	await assertPathsReload(
 		page,
 		paths.filter((path) => path.startsWith("/dm-logs")),
@@ -39,8 +40,8 @@ test("DM log routes survive a full reload", async ({ users }) => {
 });
 
 test("DM routes survive a full reload", async ({ users }) => {
-	const { page, handle } = await users.signUp({ label: "reloaddms" });
-	const { markers, paths } = await seedRecordReloadWorld(page, handle);
+	const { id, page, handle } = await users.signUp({ label: "reloaddms" });
+	const { markers, paths } = await seedRecordReloadWorld(id, handle);
 	await assertPathsReload(
 		page,
 		paths.filter((path) => path.startsWith("/dms")),
@@ -54,7 +55,7 @@ test("draft routes survive a full reload", async ({ users }) => {
 	await assertPathsReload(page, ["/drafts", "/drafts/new", `/drafts/${draftId}`, `/draft/${draftId}`], markers);
 });
 
-async function seedRecordReloadWorld(page: Page, handle: string): Promise<RecordReloadSeed> {
+async function seedRecordReloadWorld(userId: string, handle: string): Promise<RecordReloadSeed> {
 	const characterName = `E2E Reload ${handle}`;
 	const markers: ReloadMarkers = {
 		characterName,
@@ -66,19 +67,43 @@ async function seedRecordReloadWorld(page: Page, handle: string): Promise<Record
 		draftTitle: ""
 	};
 
-	const characterId = await test.step("create characters, logs, and DM logs", async () => {
-		const id = await createCharacter(page, { name: characterName });
-		await createCharacter(page, { name: markers.secondCharacterName, race: "Dwarf", className: "Cleric" });
-		await createGameLog(page, id, { title: `E2E Item Gain ${handle}`, dm: markers.dmName, gained: [`Cloak ${handle}`] });
-		markers.dmId = await dmIdOnCharacterPage(page, markers.dmName);
-		await createGameLog(page, id, { title: `E2E Purchase ${handle}`, type: "nongame", gold: 25 });
-		await createDmLog(page, { title: markers.dmLogTitle, character: characterName, level: 1 });
-		await createDmLog(page, { title: markers.secondDmLogTitle });
-		return id;
-	});
+	const seeded = await test.step("seed characters, logs, and DM logs", () =>
+		seedReloadRecords({
+			userId,
+			handle,
+			characterName: markers.characterName,
+			secondCharacterName: markers.secondCharacterName,
+			dmName: markers.dmName,
+			dmLogTitle: markers.dmLogTitle,
+			secondDmLogTitle: markers.secondDmLogTitle
+		})
+	);
+	markers.dmId = seeded.dmId;
 
-	const paths = await pagesToReload(page, characterId);
-	return { markers, paths };
+	const characterIds = [seeded.characterId, seeded.secondCharacterId].sort();
+	const recordPaths = [
+		`/characters/${seeded.characterId}/log/${seeded.gainLogId}`,
+		`/characters/${seeded.characterId}/log/${seeded.purchaseLogId}`,
+		`/dm-logs/${seeded.dmLogId}`,
+		`/dm-logs/${seeded.secondDmLogId}`
+	].sort();
+	const dmIds = [seeded.userDmId, seeded.dmId].sort();
+
+	return {
+		markers,
+		paths: [
+			"/characters",
+			...characterIds.map((id) => `/characters/${id}`),
+			...characterIds.map((id) => `/characters/${id}/edit`),
+			"/characters/new/edit",
+			...recordPaths,
+			...characterIds.map((id) => `/characters/${id}/log/new`),
+			"/dm-logs",
+			"/dm-logs/new",
+			"/dms",
+			...dmIds.map((id) => `/dms/${id}`)
+		]
+	};
 }
 
 async function seedDraftReloadWorld(page: Page, handle: string): Promise<{ draftId: string; markers: ReloadMarkers }> {
@@ -110,66 +135,12 @@ async function assertPathsReload(page: Page, paths: string[], markers: ReloadMar
 	}
 }
 
-/** Every saved record, plus the empty create forms, that this user can open. */
-async function pagesToReload(page: Page, characterId: string) {
-	await page.goto("/characters");
-	const characterIds = idsFromPaths(await anchorPaths(page), new RegExp(`^/characters/(${RECORD_ID})$`, "iu"));
-	expect(characterIds, "Character list did not link to the characters created in this run").toContain(characterId);
-
-	const records = new Set<string>();
-	for (const id of characterIds) {
-		await page.goto(`/characters/${id}`);
-		for (const path of await anchorPaths(page)) {
-			if (new RegExp(`^/characters/${id}/log/${RECORD_ID}$`, "iu").test(path)) records.add(path);
-			if (new RegExp(`^/dm-logs/${RECORD_ID}$`, "iu").test(path)) records.add(path);
-		}
-	}
-
-	await page.goto("/dm-logs");
-	for (const path of await anchorPaths(page)) {
-		if (new RegExp(`^/dm-logs/${RECORD_ID}$`, "iu").test(path)) records.add(path);
-	}
-
-	await page.goto("/dms");
-	const dmIds = idsFromPaths(await anchorPaths(page), new RegExp(`^/dms/(${RECORD_ID})$`, "iu"));
-	expect(dmIds, "DM list did not link to a DM").not.toEqual([]);
-
-	return [
-		"/characters",
-		...characterIds.map((id) => `/characters/${id}`),
-		...characterIds.map((id) => `/characters/${id}/edit`),
-		"/characters/new/edit",
-		...[...records].sort(),
-		...characterIds.map((id) => `/characters/${id}/log/new`),
-		"/dm-logs",
-		"/dm-logs/new",
-		"/dms",
-		...dmIds.map((id) => `/dms/${id}`)
-	];
-}
-
-async function anchorPaths(page: Page) {
-	const hrefs = await page
-		.locator("a[href]")
-		.evaluateAll((anchors) => anchors.map((anchor) => anchor.getAttribute("href") ?? ""));
-	return hrefs.map((href) => href.split(/[?#]/)[0] ?? "").filter((path) => path.startsWith("/"));
-}
-
-function idsFromPaths(paths: string[], pattern: RegExp) {
-	const ids = new Set<string>();
-	for (const path of paths) {
-		const id = path.match(pattern)?.[1];
-		if (id) ids.add(id);
-	}
-	return [...ids].sort();
-}
-
 /**
  * `goto` is already a full document load. Reloading again is the refresh a user
  * does from the address bar, which re-runs SSR and then hydrates that HTML.
  */
 async function expectFullReload(page: Page, path: string, markers: ReloadMarkers) {
-	await page.goto(path);
+	await page.goto(path, { waitUntil: "commit" });
 	const failures: string[] = [];
 	const onPageError = (error: Error) => failures.push(error.message);
 	const onConsole = (message: { type(): string; text(): string }) => {

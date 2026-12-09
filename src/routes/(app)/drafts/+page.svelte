@@ -1,11 +1,11 @@
 <script lang="ts">
 	import Head from "#lib/components/head.svelte";
 	import Link from "#lib/components/link.svelte";
-	import LogDraftFaq from "#lib/components/log-draft-faq.svelte";
+	import LogDraftFaq from "#lib/components/log-drafts/faq.svelte";
 	import NavMenu from "#lib/components/nav-menu.svelte";
 	import { successToast } from "#lib/factories.svelte.js";
-	import { logDraftMemory } from "#lib/log-draft.svelte.js";
 	import { logDraftPath } from "#lib/log-draft.js";
+	import { logDraftMemory } from "#lib/log-draft.svelte.js";
 	import * as API from "#lib/remote/index.js";
 	import type { LogDraftId } from "#lib/schemas.js";
 	import { getGlobal } from "#lib/stores.svelte.js";
@@ -75,7 +75,7 @@
 					<tr class="bg-base-300 text-base-content/70">
 						<th class="max-sm:w-full">Draft</th>
 						<th class="max-xs:hidden">For</th>
-						<th class="max-sm:hidden">Last Saved</th>
+						<th class="max-md:hidden">Last Saved</th>
 						<th class="max-sm:hidden">Expires</th>
 						<th class="print:hidden"></th>
 					</tr>
@@ -110,10 +110,10 @@
 								</td>
 								<td class="max-xs:hidden">
 									<span class={["badge badge-sm", draft.kind === "dm" ? "badge-secondary" : "badge-primary"]}>
-										{draft.kind === "dm" ? "DM Log" : "Player Log"}
+										{draft.kind === "dm" ? "DM" : "Player"}
 									</span>
 								</td>
-								<td class="whitespace-nowrap max-sm:hidden">
+								<td class="whitespace-nowrap max-md:hidden">
 									{formatDate(draft.updatedAt, global.app.settings.timezone)}
 								</td>
 								<td class="whitespace-nowrap max-sm:hidden">
@@ -134,6 +134,13 @@
 										>
 											<span class="iconify mdi--link-variant"></span>
 										</button>
+										<Link
+											href="/(app)/draft/[logDraftId=LogDraftId]"
+											params={{ logDraftId: draft.id }}
+											class="btn touch-hitbox btn-primary sm:btn-sm"
+										>
+											<span class="iconify mdi--open-in-new"></span>
+										</Link>
 										<button
 											type="button"
 											class="btn touch-hitbox btn-error sm:btn-sm"
