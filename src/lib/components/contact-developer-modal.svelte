@@ -198,8 +198,14 @@
 					<div class="flex items-start gap-2.5 rounded-box border border-warning/30 bg-warning/10 p-3 text-xs text-base-content">
 						<span class="mt-0.5 iconify size-4 shrink-0 text-warning mdi--alert" aria-hidden="true"></span>
 						<span>
-							Reports become public GitHub issues on sillvva/ddal-svelte. Please don't include personal information such as
-							emails, real names, or private details.
+							Reports become public GitHub issues on <a
+								href="https://github.com/sillvva/ddal-svelte/issues"
+								target="_blank"
+								rel="noreferrer noopener"
+								class="link-base-content link"
+							>
+								sillvva/ddal-svelte
+							</a>. Please don't include personal information such as emails, real names, or private details.
 						</span>
 					</div>
 
