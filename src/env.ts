@@ -75,5 +75,17 @@ export const variables = defineEnvVars({
 	R2_SECRET_ACCESS_KEY: {
 		description: "Cloudflare R2 S3 secret access key",
 		schema: requiredString
+	},
+	GITHUB_ISSUES_TOKEN: {
+		description: "GitHub token with Issues read/write permission on sillvva/ddal-svelte for in-app issue reports",
+		schema: v.optional(v.pipe(v.string(), v.trim()), "")
+	},
+	ISSUE_WEBHOOK_URL: {
+		description: "Webhook URL for the Grok Bot issue triage routine (optional; skipped if unset)",
+		schema: v.optional(v.pipe(v.string(), v.trim()), "")
+	},
+	ISSUE_WEBHOOK_SECRET: {
+		description: "Shared secret used to sign issue triage webhook POSTs with HMAC-SHA256 (optional; skipped if unset)",
+		schema: v.optional(v.pipe(v.string(), v.trim()), "")
 	}
 });

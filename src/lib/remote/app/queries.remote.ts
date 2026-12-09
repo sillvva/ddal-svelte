@@ -1,4 +1,4 @@
-import { DISABLE_SIGNUPS } from "$app/env/private";
+import { DISABLE_SIGNUPS, GITHUB_ISSUES_TOKEN } from "$app/env/private";
 import { getRequestEvent, query } from "$app/server";
 import { isDefined } from "@sillvva/utils";
 import { redirect } from "@sveltejs/kit";
@@ -9,7 +9,8 @@ export const request = query(() => {
 	const {
 		locals: { user, session, app, isMobile, isMac }
 	} = getRequestEvent();
-	return { user, session, app, isMobile, isMac };
+	const canContactDeveloper = !!GITHUB_ISSUES_TOKEN;
+	return { user, session, app, isMobile, isMac, canContactDeveloper };
 });
 
 function appPath(value: string | null) {

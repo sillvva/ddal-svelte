@@ -6,4 +6,5 @@ export * as command from "./command";
 export * as dms from "./dms";
 export * as drafts from "./drafts";
 export * as images from "./images";
+export * as issues from "./issues";
 export * as logs from "./logs";
