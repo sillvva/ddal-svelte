@@ -61,6 +61,7 @@ import {
 	userIdForDeletion
 } from "#lib/server/images/portrait-db.js";
 import { assertNoteSaveQuota, assertPortraitQuota, imageStorageUsage } from "#lib/server/images/quota-db.js";
+import { addDeleteObjectsContentMd5 } from "#lib/server/images/s3-delete-md5.js";
 import { AUTH_SECRET, R2_ACCESS_KEY_ID, R2_BUCKET, R2_ENDPOINT, R2_SECRET_ACCESS_KEY } from "$app/env/private";
 import { R2_PUBLIC_URL } from "$app/env/public";
 import {
@@ -117,18 +118,20 @@ export interface ResolvedCharacterImage {
 	copy: StagedCharacterImage | null;
 }
 
-const client = new S3Client({
-	region: "auto",
-	endpoint: R2_ENDPOINT.replace(/\/+$/, ""),
-	credentials: {
-		accessKeyId: R2_ACCESS_KEY_ID,
-		secretAccessKey: R2_SECRET_ACCESS_KEY
-	},
-	// The SDK default, WHEN_SUPPORTED, adds x-amz-checksum-crc32 to presigned PUTs.
-	// WHEN_REQUIRED leaves those headers off, so a CORS rule that allows Content-Type is enough.
-	requestChecksumCalculation: "WHEN_REQUIRED",
-	responseChecksumValidation: "WHEN_REQUIRED"
-});
+const client = addDeleteObjectsContentMd5(
+	new S3Client({
+		region: "auto",
+		endpoint: R2_ENDPOINT.replace(/\/+$/, ""),
+		credentials: {
+			accessKeyId: R2_ACCESS_KEY_ID,
+			secretAccessKey: R2_SECRET_ACCESS_KEY
+		},
+		// The SDK default, WHEN_SUPPORTED, adds x-amz-checksum-crc32 to presigned PUTs.
+		// WHEN_REQUIRED leaves those headers off, so a CORS rule that allows Content-Type is enough.
+		requestChecksumCalculation: "WHEN_REQUIRED",
+		responseChecksumValidation: "WHEN_REQUIRED"
+	})
+);
 
 function integer(value: unknown) {
 	const parsed = Number(value ?? 0);

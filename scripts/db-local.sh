@@ -265,19 +265,6 @@ cleanup_shadow() {
   fi
 }
 
-# Print an IPv4 address for $1, resolved on the host (the host's resolver knows tailnet names; a
-# container's may not). Prints nothing if it cannot be resolved.
-resolve_host() {
-  local host=$1
-  if [[ $host =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "$host"
-  elif command -v dscacheutil >/dev/null 2>&1; then
-    dscacheutil -q host -a name "$host" | awk '/^ip_address:/ { print $2; exit }'
-  elif command -v getent >/dev/null 2>&1; then
-    getent ahostsv4 "$host" | awk '{ print $1; exit }'
-  fi
-}
-
 diff_schema() {
   local mode=$1
   shift
@@ -316,17 +303,8 @@ diff_schema() {
     migra_args+=(-e "PGOPTIONS=-c default_transaction_read_only=on")
     # The container may not resolve or route tailnet names, so resolve on the host and pin the name.
     # The container reaches the address through the host's network stack (and so its Tailscale routes).
-    local ip="${REMOTE_DB_HOST_IP:-}"
-    [ -n "$ip" ] || ip=$(resolve_host "$REMOTE_HOST")
-    if [ -z "$ip" ]; then
-      echo "Error: cannot resolve '$REMOTE_HOST' on this machine. Is Tailscale connected? To skip name resolution, set REMOTE_DB_HOST_IP." >&2
-      exit 1
-    fi
-    if [[ $ip == 127.* ]]; then
-      migra_args+=(--add-host "${REMOTE_HOST}:host-gateway") # an SSH tunnel or port-forward on the host
-    elif ! [[ $REMOTE_HOST =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-      migra_args+=(--add-host "${REMOTE_HOST}:${ip}")
-    fi
+    resolve_remote_docker_host_args || exit 1
+    migra_args+=(${REMOTE_DOCKER_HOST_ARGS[@]+"${REMOTE_DOCKER_HOST_ARGS[@]}"})
   fi
   # shellcheck disable=SC2206
   migra_args+=(${DIFF_DOCKER_ARGS:-})

@@ -184,7 +184,7 @@
 				<Input field={form.fields.dtd} type="number" label="Downtime" />
 			</Control>
 			<Control class="col-span-12">
-				<MarkdownInput field={form.fields.description} maxLength={5000} maxRows={20} preview rejectImages />
+				<MarkdownInput field={form.fields.description} maxLength={5000} maxRows={20} preview />
 			</Control>
 			<GainedItems form={ctx}>
 				<Submit form={ctx}>Save Draft</Submit>

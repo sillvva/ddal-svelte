@@ -1,4 +1,5 @@
 import { DeleteObjectCommand, DeleteObjectsCommand, HeadObjectCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
+import { addDeleteObjectsContentMd5 } from "../src/lib/server/images/s3-delete-md5.ts";
 
 const UUID = "[0-9a-f-]{36}";
 const FILE = "[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}\\.(webp|jpg)";
@@ -22,13 +23,15 @@ function s3() {
 	if (!endpoint || !accessKeyId || !secretAccessKey) {
 		throw new Error("R2_ENDPOINT, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY are required to check stored images");
 	}
-	client = new S3Client({
-		region: "auto",
-		endpoint: endpoint.replace(/\/+$/, ""),
-		credentials: { accessKeyId, secretAccessKey },
-		requestChecksumCalculation: "WHEN_REQUIRED",
-		responseChecksumValidation: "WHEN_REQUIRED"
-	});
+	client = addDeleteObjectsContentMd5(
+		new S3Client({
+			region: "auto",
+			endpoint: endpoint.replace(/\/+$/, ""),
+			credentials: { accessKeyId, secretAccessKey },
+			requestChecksumCalculation: "WHEN_REQUIRED",
+			responseChecksumValidation: "WHEN_REQUIRED"
+		})
+	);
 	return client;
 }
 

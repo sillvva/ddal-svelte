@@ -42,6 +42,7 @@ vi.mock("./services/admin", () => ({ AdminService: { layer: {} } }));
 vi.mock("./services/auth", () => ({ AuthService: { layer: {} } }));
 vi.mock("./services/characters", () => ({ CharacterService: { layer: {} } }));
 vi.mock("./services/dms", () => ({ DMService: { layer: {} } }));
+vi.mock("./services/issues", () => ({ IssueService: { layer: {} } }));
 vi.mock("./services/log-drafts", () => ({ LogDraftService: { layer: {} } }));
 vi.mock("./services/logs", () => ({ LogService: { layer: {} } }));
 vi.mock("./services/storage", () => ({ StorageService: { layer: {} } }));

@@ -46,3 +46,33 @@ parse_remote_url() {
   fi
   REMOTE_URL_SQLALCHEMY="postgresql://${REMOTE_DB_URL#*://}"
 }
+
+# Print an IPv4 address for $1, resolved on the host (the host's resolver knows tailnet names; a
+# container's may not). Prints nothing if it cannot be resolved.
+resolve_host() {
+  local host=$1
+  if [[ $host =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "$host"
+  elif command -v dscacheutil >/dev/null 2>&1; then
+    dscacheutil -q host -a name "$host" | awk '/^ip_address:/ { print $2; exit }'
+  elif command -v getent >/dev/null 2>&1; then
+    getent ahostsv4 "$host" | awk '{ print $1; exit }'
+  fi
+}
+
+# Populates REMOTE_DOCKER_HOST_ARGS with `--add-host` flags so a Docker container can resolve
+# REMOTE_HOST via the host's resolver (including Tailscale MagicDNS names).
+resolve_remote_docker_host_args() {
+  REMOTE_DOCKER_HOST_ARGS=()
+  local ip="${REMOTE_DB_HOST_IP:-}"
+  [ -n "$ip" ] || ip=$(resolve_host "$REMOTE_HOST")
+  if [ -z "$ip" ]; then
+    echo "Error: cannot resolve '$REMOTE_HOST' on this machine. Is Tailscale connected? To skip name resolution, set REMOTE_DB_HOST_IP." >&2
+    return 1
+  fi
+  if [[ $ip == 127.* ]]; then
+    REMOTE_DOCKER_HOST_ARGS=(--add-host "${REMOTE_HOST}:host-gateway") # an SSH tunnel or port-forward on the host
+  elif ! [[ $REMOTE_HOST =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    REMOTE_DOCKER_HOST_ARGS=(--add-host "${REMOTE_HOST}:${ip}")
+  fi
+}

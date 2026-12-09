@@ -8,15 +8,18 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=docker-ready.sh
 source "$(dirname "$0")/docker-ready.sh"
+# shellcheck source=remote-db.sh
+source "$(dirname "$0")/remote-db.sh"
 
-: "${REMOTE_DB_URL:?REMOTE_DB_URL is not set. Run this through op run (pnpm op:db:dump).}"
+parse_remote_url
+resolve_remote_docker_host_args
 ensure_docker
 
 IMAGE="postgres:18.7-trixie"
 
 pg() {
   # shellcheck disable=SC2086
-  docker run --rm -e REMOTE_DB_URL ${DUMP_DOCKER_ARGS:-} "$IMAGE" "$@"
+  docker run --rm -e REMOTE_DB_URL ${REMOTE_DOCKER_HOST_ARGS[@]+"${REMOTE_DOCKER_HOST_ARGS[@]}"} ${DUMP_DOCKER_ARGS:-} "$IMAGE" "$@"
 }
 
 # Data only, public schema only: no Supabase-owned schemas, no schema_migrations rows (the
