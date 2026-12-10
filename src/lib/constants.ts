@@ -151,3 +151,5 @@ export const highlighterConfig: BundledHighlighterOptions<BundledLanguage, Bundl
 	themes: [highlighterThemeDark, highlighterThemeLight],
 	langs: ["json"]
 };
+
+export const appLogLevels = ["ALL", "FATAL", "ERROR", "WARN", "INFO", "DEBUG", "TRACE", "OFF"] as const;

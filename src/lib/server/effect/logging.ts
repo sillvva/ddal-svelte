@@ -1,4 +1,4 @@
-import type { Annotations } from "#lib/schemas.js";
+import type { Annotations, AppLogLevel } from "#lib/schemas.js";
 import { dev } from "$app/env";
 import { LOG_LEVEL } from "$app/env/public";
 import { getRequestEvent } from "$app/server";
@@ -16,7 +16,7 @@ const dbLogLevel = {
 	Debug: "DEBUG",
 	Trace: "TRACE",
 	None: "OFF"
-} as const satisfies Record<LogLevel.LogLevel, "ALL" | "FATAL" | "ERROR" | "WARN" | "INFO" | "DEBUG" | "TRACE" | "OFF">;
+} as const satisfies Record<LogLevel.LogLevel, AppLogLevel>;
 
 const dbLogger = Logger.layer([
 	Logger.make(async (options) => {

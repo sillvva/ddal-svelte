@@ -1,7 +1,7 @@
 import type { FullCharacterData } from "#lib/server/effect/services/characters.js";
 import { omit, pick } from "@sillvva/utils";
 import * as v from "valibot";
-import { BLANK_CHARACTER, PASSKEY_PLACEHOLDER_EMAIL_DOMAIN, PROVIDERS, themeGroups, themes } from "./constants";
+import { appLogLevels, BLANK_CHARACTER, PASSKEY_PLACEHOLDER_EMAIL_DOMAIN, PROVIDERS, themeGroups, themes } from "./constants";
 import { defaultTimelineLog, dmLogHasRewards, dmLogRewardsNoAssignmentMessage, logSort } from "./entities";
 import { AVATAR_IMAGE_LIMITS, CHARACTER_IMAGE_LIMITS, NOTE_IMAGE_LIMITS, STORED_IMAGE_CONTENT_TYPES } from "./images/limits";
 import { alreadyDropped, dropBeforeAcquisition, gainAfterDrop } from "./item-timeline-messages";
@@ -682,11 +682,14 @@ export const annotationsSchema = v.object({
 	context: v.record(v.string(), v.unknown())
 });
 
+export type AppLogLevel = v.InferOutput<typeof appLogLevel>;
+export const appLogLevel = v.picklist(appLogLevels);
+
 export type AppLogSchema = v.InferOutput<typeof appLogSchema>;
 export const appLogSchema = v.object({
 	id: appLogId,
 	label: v.string(),
-	level: v.picklist(["ALL", "FATAL", "ERROR", "WARN", "INFO", "DEBUG", "TRACE", "OFF"]),
+	level: appLogLevel,
 	annotations: annotationsSchema,
 	timestamp: v.date()
 });
