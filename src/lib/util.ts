@@ -1,7 +1,6 @@
 import { goto } from "$app/navigation";
 import { resolve } from "$app/paths";
 import type { PathnameWithSearchOrHash, RouteIdWithSearchOrHash } from "$app/types";
-import { getLocalTimeZone } from "@internationalized/date";
 import { isObject, wait } from "@sillvva/utils";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { isHttpError } from "@sveltejs/kit";
@@ -112,20 +111,7 @@ export function unknownErrorMessage(error: unknown): string {
 	else return "An unknown error occurred";
 }
 
-export function formatDate(date: Date, timeZone: string | null) {
-	const formatter = new Intl.DateTimeFormat("en-US", {
-		month: "short",
-		day: "numeric",
-		year: "numeric",
-		hour: "numeric",
-		minute: "2-digit",
-		hour12: true,
-		timeZone: timeZone || getLocalTimeZone(),
-		timeZoneName: timeZone && timeZone !== getLocalTimeZone() ? "short" : undefined
-	});
-
-	return formatter.format(date);
-}
+export { formatDate } from "./format-date";
 
 export function isStandardSchema(schema: unknown): schema is StandardSchemaV1 {
 	return isObject(schema) && "~standard" in schema;

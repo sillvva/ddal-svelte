@@ -23,11 +23,9 @@ import {
 } from "#lib/server/images/portrait-db.js";
 import { assertPortraitQuota } from "#lib/server/images/quota-db.js";
 import { R2_PUBLIC_URL } from "$app/env/public";
-import { getRequestEvent } from "$app/server";
 import { isTupleOf } from "@sillvva/utils";
 import { and, eq, exists } from "drizzle-orm";
 import { Context, Data, Effect, Layer } from "effect";
-import { addMissingTimeZones } from "./logs";
 import { copyVerifiedStage, StorageService, type StagedCharacterImage } from "./storage";
 
 export class CharacterNotFoundError extends Data.TaggedError("CharacterNotFoundError")<ErrorParams> {
@@ -88,7 +86,7 @@ export class CharacterService extends Context.Service<CharacterService>()("Chara
 						userId: UserId,
 						{ characterId, includeLogs = true }: { characterId?: CharacterId; includeLogs?: boolean } = {}
 					) {
-						const characters = yield* runQuery(
+						return yield* runQuery(
 							db.query.characters.findMany({
 								with: characterIncludes(includeLogs),
 								where: {
@@ -98,15 +96,6 @@ export class CharacterService extends Context.Service<CharacterService>()("Chara
 								}
 							})
 						).pipe(Effect.map((characters) => characters.map(parseCharacter)));
-
-						const event = getRequestEvent();
-						const timezone = event.locals.app.settings.timezone;
-						if (timezone) {
-							const logRecords = characters.flatMap((character) => character.logs);
-							yield* addMissingTimeZones(db, timezone, logRecords);
-						}
-
-						return characters;
 					},
 					(effect, userId, options?) => withErrorContext(effect, "CharacterService.get.all", { userId, ...options })
 				),

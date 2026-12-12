@@ -1,10 +1,10 @@
 import { BLANK_CHARACTER } from "#lib/constants.js";
 import { characterIdSchema } from "#lib/schemas.js";
-import { fetchPublic } from "#lib/server/effect/util.js";
 import { run } from "#lib/server/effect/runtime.js";
 import { CharacterService } from "#lib/server/effect/services/characters.js";
+import { fetchPublic } from "#lib/server/effect/util.js";
 import { Resvg } from "@resvg/resvg-js";
-import { error } from "@sveltejs/kit";
+import { error, type RequestHandler } from "@sveltejs/kit";
 import { readFile } from "fs/promises";
 import path from "path";
 import satori, { type Font } from "satori";
@@ -168,7 +168,7 @@ const fonts: Font[] = [
 	}
 ];
 
-export const GET = async ({ params, url }) => {
+export const GET: RequestHandler = async ({ params, url }) => {
 	const result = safeParse(characterIdSchema, params.characterId);
 	if (!result.success) throw error(404, "Character not found");
 	const characterId = result.output;

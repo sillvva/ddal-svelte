@@ -1,7 +1,7 @@
 import type { FullCharacterData } from "#lib/server/effect/services/characters.js";
 import { omit, pick } from "@sillvva/utils";
 import * as v from "valibot";
-import { BLANK_CHARACTER, PASSKEY_PLACEHOLDER_EMAIL_DOMAIN, PROVIDERS, themeGroups, themes } from "./constants";
+import { appLogLevels, BLANK_CHARACTER, PASSKEY_PLACEHOLDER_EMAIL_DOMAIN, PROVIDERS, themeGroups, themes } from "./constants";
 import { defaultTimelineLog, dmLogHasRewards, dmLogRewardsNoAssignmentMessage, logSort } from "./entities";
 import { AVATAR_IMAGE_LIMITS, CHARACTER_IMAGE_LIMITS, NOTE_IMAGE_LIMITS, STORED_IMAGE_CONTENT_TYPES } from "./images/limits";
 import { alreadyDropped, dropBeforeAcquisition, gainAfterDrop } from "./item-timeline-messages";
@@ -70,7 +70,7 @@ export const emptyToNull = <T extends v.GenericSchema>(schema: T) =>
 	);
 
 export const integer = v.pipe(v.number(), v.integer());
-const baseDate = v.pipe(v.number("Required"), v.minValue(new Date(2014, 0).getTime(), "Date must be 2014 or later"));
+const baseDate = v.pipe(v.number("Required"), v.minValue(Date.UTC(2014, 0), "Date must be 2014 or later"));
 export const date = v.pipe(
 	baseDate,
 	v.transform((input) => new Date(input)),
@@ -78,7 +78,7 @@ export const date = v.pipe(
 );
 export const nullableDate = v.pipe(
 	v.number(),
-	v.check((input) => new Date(input).getFullYear() >= 2014 || input === 0, "Date must be 2014 or later"),
+	v.check((input) => new Date(input).getUTCFullYear() >= 2014 || input === 0, "Date must be 2014 or later"),
 	v.transform((input) => (input ? new Date(input) : null)),
 	v.nullable(v.date())
 );
@@ -123,6 +123,11 @@ export const editCharacterSchema = v.object({
 });
 
 const storedImageContentTypeSchema = v.picklist(STORED_IMAGE_CONTENT_TYPES);
+
+/** A D&D Beyond character URL or numeric ID. The server extracts the ID and rejects anything else. */
+export const dndBeyondImportSchema = v.object({
+	url: v.pipe(v.string(), v.trim(), v.nonEmpty("Enter a D&D Beyond character URL or ID"), v.maxLength(300, "Value is too long"))
+});
 
 export type PrepareCharacterImageSchema = v.InferOutput<typeof prepareCharacterImageSchema>;
 export const prepareCharacterImageSchema = v.object({
@@ -201,7 +206,6 @@ export const logSchema = v.object({
 	id: logIdSchema,
 	name: v.pipe(requiredString, shortString),
 	date: date,
-	timezone: timezoneSchema,
 	characterId: emptyToNull(orEmpty(characterIdSchema)),
 	characterName: shortString,
 	appliedDate: nullableDate,
@@ -254,7 +258,6 @@ const storedDraftDate = v.optional(
 const logDraftEntries = {
 	...pick(logSchema.entries, [
 		"name",
-		"timezone",
 		"type",
 		"experience",
 		"acp",
@@ -682,11 +685,14 @@ export const annotationsSchema = v.object({
 	context: v.record(v.string(), v.unknown())
 });
 
+export type AppLogLevel = v.InferOutput<typeof appLogLevel>;
+export const appLogLevel = v.picklist(appLogLevels);
+
 export type AppLogSchema = v.InferOutput<typeof appLogSchema>;
 export const appLogSchema = v.object({
 	id: appLogId,
 	label: v.string(),
-	level: v.picklist(["ALL", "FATAL", "ERROR", "WARN", "INFO", "DEBUG", "TRACE", "OFF"]),
+	level: appLogLevel,
 	annotations: annotationsSchema,
 	timestamp: v.date()
 });

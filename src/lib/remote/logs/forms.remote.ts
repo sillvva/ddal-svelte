@@ -90,7 +90,7 @@ export const dm = guardedQuery(dmLogFormSchema, function* (input, { user }) {
 	};
 });
 
-export const saveCharacter = guardedForm("unchecked", function* (input: LogSchemaIn, { user, issue, event }) {
+export const saveCharacter = guardedForm("unchecked", function* (input: LogSchemaIn, { user, issue }) {
 	const Characters = yield* CharacterService;
 	const Logs = yield* LogService;
 
@@ -103,10 +103,7 @@ export const saveCharacter = guardedForm("unchecked", function* (input: LogSchem
 		Effect.catch((err) => Effect.fail(invalid(issue.characterId(err.message))))
 	);
 
-	const result = yield* formParse(characterLogSchema(character), {
-		...input,
-		timezone: input.timezone || event.locals.app.settings.timezone
-	});
+	const result = yield* formParse(characterLogSchema(character), input);
 	yield* Logs.save(result, user).pipe(
 		Effect.catchTag("ImageUploadError", (err) => Effect.fail(invalid(issue.description(err.message))))
 	);
@@ -140,7 +137,7 @@ export const saveCharacter = guardedForm("unchecked", function* (input: LogSchem
 	redirect(303, `/characters/${character.id}`);
 });
 
-export const saveDM = guardedForm("unchecked", function* (input: DmLogSchemaIn, { user, issue, event }) {
+export const saveDM = guardedForm("unchecked", function* (input: DmLogSchemaIn, { user, issue }) {
 	const Characters = yield* CharacterService;
 	const Logs = yield* LogService;
 	const DMs = yield* DMService;
@@ -161,10 +158,7 @@ export const saveDM = guardedForm("unchecked", function* (input: DmLogSchemaIn, 
 				.pipe(Effect.catch((err) => Effect.fail(invalid(issue.characterId(err.message)))))
 		: [];
 
-	const result = yield* formParse(dMLogSchema(characters), {
-		...input,
-		timezone: input.timezone || event.locals.app.settings.timezone
-	});
+	const result = yield* formParse(dMLogSchema(characters), input);
 
 	const log = {
 		...result,

@@ -89,7 +89,6 @@ export interface DraftFillTarget {
 	id: string;
 	name: string;
 	date: number;
-	timezone: string;
 	experience?: number;
 	acp?: number;
 	tcp?: number;
@@ -121,7 +120,6 @@ export interface CharacterDraftFillTarget extends DraftFillTarget {
 export function applyDraftToDmLog<T extends DraftFillTarget>(log: T, draft: LogDraftData): T {
 	log.name = draft.name;
 	if (draft.date) log.date = draft.date;
-	log.timezone = draft.timezone || log.timezone;
 	log.experience = draft.experience;
 	log.acp = draft.acp;
 	log.tcp = draft.tcp;
@@ -163,7 +161,6 @@ export function applyDraftToLog<T extends CharacterDraftFillTarget>(
 export function logToDraftData(log: {
 	isDmLog: boolean;
 	name: string;
-	timezone: string | null;
 	type: "game" | "nongame";
 	experience: number;
 	acp: number;
@@ -178,7 +175,6 @@ export function logToDraftData(log: {
 }): LogDraftData {
 	const shared = {
 		name: log.name,
-		timezone: log.timezone || "",
 		type: log.type,
 		experience: log.experience,
 		acp: log.acp,

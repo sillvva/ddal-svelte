@@ -1,4 +1,10 @@
-import { characterIdSchema, completeCharacterImageSchema, prepareCharacterImageSchema } from "#lib/schemas.js";
+import {
+	characterIdSchema,
+	completeCharacterImageSchema,
+	dndBeyondImportSchema,
+	prepareCharacterImageSchema
+} from "#lib/schemas.js";
+import { importDndBeyondCharacter } from "#lib/server/dndbeyond.js";
 import { guardedCommand, refreshAll } from "#lib/server/effect/guarded.js";
 import { CharacterService } from "#lib/server/effect/services/characters.js";
 import { StorageService } from "#lib/server/effect/services/storage.js";
@@ -22,4 +28,9 @@ export const prepareCharacterImage = guardedCommand(prepareCharacterImageSchema,
 export const completeCharacterImage = guardedCommand(completeCharacterImageSchema, function* (input, { user }) {
 	const Storage = yield* StorageService;
 	return yield* Storage.complete(user.id, input.uploadId, "character");
+});
+
+/** Reads a public D&D Beyond character. Nothing is saved; the client fills the form. */
+export const populateFromDndBeyond = guardedCommand(dndBeyondImportSchema, function* (input, { user }) {
+	return yield* importDndBeyondCharacter(input.url, user.id);
 });

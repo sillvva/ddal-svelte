@@ -26,7 +26,6 @@ import { logResults, serializeError, withErrorContext, type ErrorOptions, type E
 import { AppLog } from "#lib/server/effect/logging.js";
 import { syncLogImages } from "#lib/server/images/note-db.js";
 import { lockPortraitUser } from "#lib/server/images/portrait-db.js";
-import { getRequestEvent } from "$app/server";
 import { isTupleOf } from "@sillvva/utils";
 import { and, eq, exists, inArray, isNull, notInArray, or } from "drizzle-orm";
 import { Context, Data, Effect, Layer } from "effect";
@@ -169,7 +168,7 @@ const getCharacterLog = Effect.fn("LogService.get.one")(
 
 const getDMLogs = Effect.fn("LogService.get.dm")(
 	function* (userId: UserId, db: Database | Transaction) {
-		const dmLogs = yield* runQuery(
+		return yield* runQuery(
 			db.query.logs.findMany({
 				with: extendedLogIncludes,
 				where: dmLogFilter(userId),
@@ -178,12 +177,6 @@ const getDMLogs = Effect.fn("LogService.get.dm")(
 				}
 			})
 		).pipe(Effect.map((logs) => logs.map(parseLog)));
-
-		const event = getRequestEvent();
-		const timezone = event.locals.app.settings.timezone;
-		if (timezone) yield* addMissingTimeZones(db, timezone, dmLogs);
-
-		return dmLogs;
 	},
 	(effect, userId) => withErrorContext(effect, "LogService.get.dm", { userId })
 );
@@ -282,7 +275,6 @@ const upsertLog = Effect.fn("upsertLog")(
 					id: log.id,
 					name: log.name,
 					date: log.date,
-					timezone: log.timezone,
 					description: log.description || "",
 					type: log.type,
 					isDmLog: log.isDmLog,
@@ -333,30 +325,6 @@ const upsertLog = Effect.fn("upsertLog")(
 		);
 	},
 	(effect, tx, log, user) => withErrorContext(effect, "upsertLog", { logId: log.id, userId: user.id, log })
-);
-
-export const addMissingTimeZones = Effect.fn("addMissingTimeZones")(
-	function* (tx: Database | Transaction, timezone: string, logRecords: Pick<FullLogData, "id" | "timezone">[]) {
-		const logsWithoutTimeZone = logRecords.filter((log) => log.timezone === null);
-		if (logsWithoutTimeZone.length > 0) {
-			yield* runQuery(
-				tx
-					.update(logs)
-					.set({ timezone })
-					.where(
-						inArray(
-							logs.id,
-							logRecords.map((log) => log.id)
-						)
-					)
-			);
-
-			logRecords.forEach((log) => {
-				log.timezone ||= timezone;
-			});
-		}
-	},
-	(effect, tx, timezone, logRecords) => withErrorContext(effect, "addMissingTimeZones", { timezone, logRecords })
 );
 
 interface CRUDItemParams {

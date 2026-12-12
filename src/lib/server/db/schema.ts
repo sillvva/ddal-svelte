@@ -1,4 +1,4 @@
-import type { ProviderId } from "#lib/constants.js";
+import { appLogLevels, type ProviderId } from "#lib/constants.js";
 import type {
 	Annotations,
 	AppLogId,
@@ -300,7 +300,7 @@ export const logs = pg.pgTable(
 			.$default(() => v7())
 			.$type<LogId>(),
 		date: pg
-			.timestamp({ mode: "date" })
+			.timestamp({ mode: "date", withTimezone: true })
 			.notNull()
 			.$default(() => new Date()),
 		name: pg.text().notNull(),
@@ -342,16 +342,15 @@ export const logs = pg.pgTable(
 			.smallint()
 			.notNull()
 			.$default(() => 0),
-		appliedDate: pg.timestamp("applied_date", { mode: "date" }),
+		appliedDate: pg.timestamp("applied_date", { mode: "date", withTimezone: true }),
 		characterId: pg
 			.uuid()
 			.$type<CharacterId>()
 			.references(() => characters.id, { onUpdate: "cascade", onDelete: "cascade" }),
 		createdAt: pg
-			.timestamp("created_at", { mode: "date" })
+			.timestamp("created_at", { mode: "date", withTimezone: true })
 			.notNull()
-			.$default(() => new Date()),
-		timezone: pg.text()
+			.$default(() => new Date())
 	},
 	(table) => [
 		pg.index("Log_characterId_partial_idx").on(table.characterId).where(isNotNull(table.characterId)),
@@ -474,7 +473,7 @@ export const logDrafts = pg.pgTable(
 	(table) => [pg.index("log_draft_user_id_idx").on(table.userId), pg.index("log_draft_updated_at_idx").on(table.updatedAt)]
 );
 
-const logLevel = pg.pgEnum("logLevel", ["ALL", "FATAL", "ERROR", "WARN", "INFO", "DEBUG", "TRACE", "OFF"]);
+const logLevel = pg.pgEnum("logLevel", appLogLevels);
 
 export type AppLog = typeof appLogs.$inferSelect;
 export type InsertAppLog = typeof appLogs.$inferInsert;

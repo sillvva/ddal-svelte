@@ -10,7 +10,7 @@
 	import { successToast } from "#lib/factories.svelte.js";
 	import * as API from "#lib/remote/index.js";
 	import { getGlobal } from "#lib/stores.svelte.js";
-	import { parseEffectResult } from "#lib/util.js";
+	import { formatDate, parseEffectResult } from "#lib/util.js";
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 
@@ -116,7 +116,7 @@
 									<div class="flex flex-col gap-1">
 										{@render logLink()}
 										<div class="min-w-max">
-											{new Date(log.date).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
+											{formatDate(new Date(log.date), global.app.settings.timezone)}
 										</div>
 										<div class="min-w-max md:hidden">{log.isDmLog ? "DM Log" : "Log"} ({log.type})</div>
 									</div>

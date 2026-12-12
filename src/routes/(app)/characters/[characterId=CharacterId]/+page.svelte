@@ -208,7 +208,7 @@
 							const dmLogs = character.logs
 								.filter((log) => log.isDmLog)
 								.map((log) => {
-									const date = formatDate(new Date(log.showDate), log.timezone);
+									const date = formatDate(new Date(log.showDate), global.app.settings.timezone);
 									return `‣ [${date}] ${log.name}`;
 								});
 							if (dmLogs.length > 0)
@@ -516,7 +516,7 @@
 									</span>
 								{/if}
 								<p class="text-netural-content mb-2 text-sm font-normal whitespace-nowrap">
-									{formatDate(new Date(log.showDate), log.timezone)}
+									{formatDate(new Date(log.showDate), global.app.settings.timezone)}
 								</p>
 								{#if log.type === "game" && !log.dm.isUser}
 									<p class="text-sm font-normal">
@@ -671,7 +671,7 @@
 										</span>
 									{/if}
 									<p class="text-netural-content mb-2 text-sm font-normal whitespace-nowrap">
-										{formatDate(new Date(log.showDate), log.timezone)}
+										{formatDate(new Date(log.showDate), global.app.settings.timezone)}
 									</p>
 									{#if log.type === "game" && !log.dm.isUser}
 										<p class="text-sm font-normal">

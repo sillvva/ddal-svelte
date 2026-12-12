@@ -69,12 +69,11 @@
 					</div>
 				{/if}
 				<Input field={form.fields.id} type="hidden" />
-				<Input field={form.fields.timezone} hidden />
 				<Control class="col-span-12 sm:col-span-7">
 					<Input field={form.fields.name} label="Title" required />
 				</Control>
 				<Control class="col-span-12 sm:col-span-5">
-					<DateInput field={form.fields.date} label="Date" timezone={data.timezone} />
+					<DateInput field={form.fields.date} label="Date" />
 				</Control>
 				<Control class="col-span-12 sm:col-span-7">
 					{const characters = $derived(await API.characters.queries.getAllSelect())}
@@ -94,13 +93,7 @@
 					/>
 				</Control>
 				<Control class="col-span-12 sm:col-span-5">
-					<DateInput
-						field={form.fields.appliedDate}
-						label="Assigned Date"
-						min={data.date}
-						required={!!data.characterId}
-						timezone={data.timezone}
-					/>
+					<DateInput field={form.fields.appliedDate} label="Assigned Date" min={data.date} required={!!data.characterId} />
 				</Control>
 				<Control class="col-span-12 sm:col-span-4">
 					<InputWrapper type="select" labelFor="adv-type" label="Advancement Type">

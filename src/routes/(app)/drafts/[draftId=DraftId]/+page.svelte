@@ -16,11 +16,13 @@
 	import { logDraftMemory } from "#lib/log-draft.svelte.js";
 	import * as API from "#lib/remote/index.js";
 	import { type LogDraftId } from "#lib/schemas.js";
-	import { parseEffectResult } from "#lib/util.js";
+	import { getGlobal } from "#lib/stores.svelte.js";
+	import { formatDate, parseEffectResult } from "#lib/util.js";
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 
 	const { params } = $props();
+	const global = getGlobal();
 
 	const savedId = $derived(params.draftId === "new" ? null : params.draftId);
 	let removing = $state(false);
@@ -69,7 +71,7 @@
 						? "Open this link, then fill a new DM log from the draft."
 						: "Players open this link, then fill a new log from the draft."}
 					It works until
-					<span class="font-semibold">{new Date(shared.expiresAt).toLocaleDateString([], { dateStyle: "medium" })}</span>, and
+					<span class="font-semibold">{formatDate(new Date(shared.expiresAt), global.app.settings.timezone)}</span>, and
 					saving again restarts the 14 days. You can keep up to {LOG_DRAFT_LIMIT} drafts at a time. Click one of the buttons below to
 					share the draft with others.
 				</span>
@@ -85,7 +87,6 @@
 			{let advType = $derived(advancementType(draft))}
 			<Input field={form.fields.id} hidden />
 			<Input field={form.fields.kind} hidden />
-			<Input field={form.fields.timezone} hidden />
 			{#if isDm}
 				<Input field={form.fields.type} hidden />
 			{:else}
@@ -112,7 +113,7 @@
 			</Control>
 			{#if hasDate}
 				<Control class={["col-span-12", isDm ? "sm:col-span-5" : "sm:col-span-5 md:col-span-4"]}>
-					<DateInput field={form.fields.date} label="Date" timezone={data.timezone} />
+					<DateInput field={form.fields.date} label="Date" />
 				</Control>
 			{/if}
 			{#if data.type === "game"}

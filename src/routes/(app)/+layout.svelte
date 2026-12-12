@@ -12,7 +12,7 @@
 	import { logDraftMemory } from "#lib/log-draft.svelte.js";
 	import * as API from "#lib/remote/index.js";
 	import { getGlobal } from "#lib/stores.svelte.js";
-	import { parseEffectResult } from "#lib/util.js";
+	import { formatDate, parseEffectResult } from "#lib/util.js";
 	import { afterNavigate, goto } from "$app/navigation";
 	import { navigating, page } from "$app/state";
 	import { wait } from "@sillvva/utils";
@@ -202,7 +202,7 @@
 						{/if}
 					</h3>
 					{#if page.state.modal.date}
-						<p class="text-xs">{page.state.modal.date.toLocaleString()}</p>
+						<p class="text-xs">{formatDate(page.state.modal.date, global.app.settings.timezone)}</p>
 					{/if}
 					<Markdown
 						id="modal-content"
