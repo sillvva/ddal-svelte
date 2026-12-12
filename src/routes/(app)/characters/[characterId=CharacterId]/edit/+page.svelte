@@ -9,7 +9,7 @@
 	import Submit from "#lib/components/forms/submit.svelte";
 	import Head from "#lib/components/head.svelte";
 	import NavMenu from "#lib/components/nav-menu.svelte";
-	import type { DndBeyondImport } from "#lib/dndbeyond.js";
+	import { parseDndBeyondCharacterId, type DndBeyondImport } from "#lib/dndbeyond.js";
 	import { proxify, successToast } from "#lib/factories.svelte.js";
 	import * as API from "#lib/remote/index.js";
 	import { getGlobal } from "#lib/stores.svelte.js";
@@ -125,7 +125,16 @@
 				<Input field={form.fields.class} label="Class" required />
 			</Control>
 			<Control class="col-span-12">
-				<Input field={form.fields.characterSheetUrl} type="url" label="Character Sheet URL" class="flex-1">
+				<Input
+					field={form.fields.characterSheetUrl}
+					type="url"
+					label="Character Sheet URL"
+					class="flex-1"
+					placeholder="https://dndbeyond.com/characters/1234567890"
+					description={parseDndBeyondCharacterId(form.fields.characterSheetUrl.value())
+						? "Click Refresh to pull the latest name, species, class, and portrait from D&D Beyond"
+						: undefined}
+				>
 					{#snippet join()}
 						<DndBeyondPopulate
 							mode="edit"

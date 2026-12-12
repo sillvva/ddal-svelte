@@ -132,6 +132,8 @@
 		{label}
 		labelFor={name}
 		{required}
+		{description}
+		{warning}
 		fieldErrors={issues?.map((issue) => issue.message)}
 	>
 		{#if join}
