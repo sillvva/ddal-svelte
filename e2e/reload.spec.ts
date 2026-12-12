@@ -141,6 +141,9 @@ async function assertPathsReload(page: Page, paths: string[], markers: ReloadMar
  */
 async function expectFullReload(page: Page, path: string, markers: ReloadMarkers) {
 	await page.goto(path, { waitUntil: "commit" });
+	// Reloading while the first navigation is still committing can detach the page
+	// ("Not attached to an active page"). Let the document settle before refreshing it.
+	await page.waitForLoadState("domcontentloaded");
 	const failures: string[] = [];
 	const onPageError = (error: Error) => failures.push(error.message);
 	const onConsole = (message: { type(): string; text(): string }) => {
