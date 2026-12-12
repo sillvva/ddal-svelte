@@ -8,8 +8,7 @@
 	import * as API from "#lib/remote/index.js";
 	import type { ImageUploadId } from "#lib/schemas.js";
 	import { getGlobal } from "#lib/stores.svelte.js";
-	import { parseEffectResult } from "#lib/util.js";
-	import { getLocalTimeZone } from "@internationalized/date";
+	import { formatDate, parseEffectResult } from "#lib/util.js";
 	import { isTupleOfAtLeast } from "@sillvva/utils";
 	import { onMount, tick } from "svelte";
 	import ContactDeveloperModal from "./contact-developer-modal.svelte";
@@ -115,8 +114,6 @@
 	});
 
 	onMount(() => {
-		global.app.settings.timezone = getLocalTimeZone();
-
 		const account =
 			userAccounts.find((a) => a.providerId === global.app.settings.provider) ||
 			userAccounts.find((a) => a.name === user?.name && a.email === user?.email) ||
@@ -460,9 +457,11 @@
 			<div class="px-2 text-xs text-gray-500 dark:text-gray-400">
 				User ID:<br />{user.id}
 			</div>
-			<div class="px-2 text-xs text-gray-500 dark:text-gray-400">
-				Logged in {session?.createdAt.toLocaleString()}
-			</div>
+			{#if session}
+				<div class="px-2 text-xs text-gray-500 dark:text-gray-400">
+					Logged in {formatDate(session.createdAt, global.app.settings.timezone)}
+				</div>
+			{/if}
 		</div>
 	</aside>
 

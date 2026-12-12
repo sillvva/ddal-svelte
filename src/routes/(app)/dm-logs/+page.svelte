@@ -192,7 +192,7 @@
 								<CopyLogDraft logId={log.id} compact />
 							</div>
 							<p class="text-netural-content text-xs font-normal whitespace-nowrap">
-								{new Date(log.date).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
+								{formatDate(new Date(log.date), global.app.settings.timezone)}
 							</p>
 							{#if log.character}
 								<p class="text-sm font-normal">
@@ -346,7 +346,7 @@
 										<SearchResults text={log.name} terms={search.terms} />
 									</Link>
 									<p class="text-netural-content text-xs font-normal whitespace-nowrap">
-										{formatDate(new Date(log.date), log.timezone)}
+										{formatDate(new Date(log.date), global.app.settings.timezone)}
 									</p>
 									{#if log.character}
 										<p class="text-sm font-normal">

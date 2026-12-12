@@ -3,7 +3,8 @@
 	import { GlobalSearchFactory } from "#lib/factories.svelte.js";
 	import type { SearchData } from "#lib/remote/command/index.js";
 	import * as API from "#lib/remote/index.js";
-	import { resolveRoute } from "#lib/util.js";
+	import { getGlobal } from "#lib/stores.svelte.js";
+	import { formatDate, resolveRoute } from "#lib/util.js";
 	import { goto } from "$app/navigation";
 	import { Command, Dialog, Separator } from "bits-ui";
 	import { untrack } from "svelte";
@@ -15,6 +16,7 @@
 
 	let { open = $bindable(false) }: Props = $props();
 
+	const global = getGlobal();
 	const defaultSelected = resolveRoute(searchSections[0].href);
 
 	let selected = $state(defaultSelected);
@@ -188,7 +190,9 @@
 																					<SearchResults text={item.name} terms={search.terms} />
 																				</div>
 																				<div class="flex gap-2 text-base-content/70">
-																					<span class="text-xs">{new Date(item.date).toLocaleDateString()}</span>
+																					<span class="text-xs">
+																						{formatDate(new Date(item.date), global.app.settings.timezone)}
+																					</span>
 																					<Separator.Root orientation="vertical" class="border-l border-base-content/50" />
 																					{#if item.character}
 																						<span class="text-xs">

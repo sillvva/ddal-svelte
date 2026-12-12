@@ -300,7 +300,7 @@ export const logs = pg.pgTable(
 			.$default(() => v7())
 			.$type<LogId>(),
 		date: pg
-			.timestamp({ mode: "date" })
+			.timestamp({ mode: "date", withTimezone: true })
 			.notNull()
 			.$default(() => new Date()),
 		name: pg.text().notNull(),
@@ -342,16 +342,15 @@ export const logs = pg.pgTable(
 			.smallint()
 			.notNull()
 			.$default(() => 0),
-		appliedDate: pg.timestamp("applied_date", { mode: "date" }),
+		appliedDate: pg.timestamp("applied_date", { mode: "date", withTimezone: true }),
 		characterId: pg
 			.uuid()
 			.$type<CharacterId>()
 			.references(() => characters.id, { onUpdate: "cascade", onDelete: "cascade" }),
 		createdAt: pg
-			.timestamp("created_at", { mode: "date" })
+			.timestamp("created_at", { mode: "date", withTimezone: true })
 			.notNull()
-			.$default(() => new Date()),
-		timezone: pg.text()
+			.$default(() => new Date())
 	},
 	(table) => [
 		pg.index("Log_characterId_partial_idx").on(table.characterId).where(isNotNull(table.characterId)),

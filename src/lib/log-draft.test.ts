@@ -34,7 +34,6 @@ function draftInput(overrides: Record<string, unknown> = {}) {
 	return {
 		id: "",
 		name: "Candlekeep",
-		timezone: "UTC",
 		type: "game" as const,
 		experience: 0,
 		acp: 0,
@@ -55,7 +54,6 @@ function target(): CharacterDraftFillTarget & { date: number } {
 		id: v7(),
 		name: "",
 		date: Date.UTC(2026, 0, 2),
-		timezone: "UTC",
 		type: "game",
 		experience: 0,
 		acp: 0,
@@ -91,6 +89,13 @@ describe("log draft schema", () => {
 		expect(v.parse(logDraftDataSchema, draftInput({ date: null })).date).toBeUndefined();
 	});
 
+	it("ignores a legacy creator timezone without shifting the draft instant", () => {
+		const date = Date.UTC(2026, 2, 8, 7);
+		const parsed = v.parse(logDraftDataSchema, draftInput({ date, timezone: "America/New_York" }));
+		expect(parsed.date).toBe(date);
+		expect(parsed).not.toHaveProperty("timezone");
+	});
+
 	it("rejects a title past the log name limit", () => {
 		expect(v.safeParse(logDraftSchema, draftInput({ name: "A".repeat(65) })).success).toBe(false);
 		expect(v.safeParse(logDraftSchema, draftInput({ name: "A".repeat(64) })).success).toBe(true);
@@ -123,7 +128,6 @@ describe("log draft schema", () => {
 describe("logToDraftData", () => {
 	const saved = {
 		name: "Session",
-		timezone: "UTC",
 		type: "game" as const,
 		experience: 0,
 		acp: 0,
@@ -163,7 +167,6 @@ describe("applyDraftToDmLog", () => {
 			id: v7(),
 			name: "",
 			date: Date.UTC(2026, 0, 2),
-			timezone: "UTC",
 			magicItemsGained: [],
 			storyAwardsGained: []
 		};
@@ -172,7 +175,6 @@ describe("applyDraftToDmLog", () => {
 		const draft = logToDraftData({
 			isDmLog: true,
 			name: "Hosted",
-			timezone: "UTC",
 			type: "game",
 			experience: 0,
 			acp: 4,
@@ -198,7 +200,7 @@ describe("applyDraftToDmLog", () => {
 	});
 
 	it("uses the draft's date when it has one", () => {
-		const log: DraftFillTarget = { id: v7(), name: "", date: Date.UTC(2026, 0, 2), timezone: "UTC" };
+		const log: DraftFillTarget = { id: v7(), name: "", date: Date.UTC(2026, 0, 2) };
 		const when = Date.UTC(2025, 3, 4, 18);
 		const draft = v.parse(logDraftDataSchema, draftInput({ kind: "dm", date: when }));
 		applyDraftToDmLog(log, draft);
@@ -247,7 +249,6 @@ describe("applyDraftToLog", () => {
 		const draft = characterDraft({
 			isDmLog: false,
 			name: "Shared",
-			timezone: "UTC",
 			type: "game",
 			experience: 100,
 			acp: 0,
@@ -287,7 +288,6 @@ describe("applyDraftToLog", () => {
 		const draft = characterDraft({
 			isDmLog: false,
 			name: "Unknown DM",
-			timezone: "UTC",
 			type: "game",
 			experience: 0,
 			acp: 0,
@@ -312,7 +312,6 @@ describe("applyDraftToLog", () => {
 		const draft = characterDraft({
 			isDmLog: false,
 			name: "Shopping",
-			timezone: "UTC",
 			type: "nongame",
 			experience: 0,
 			acp: 0,

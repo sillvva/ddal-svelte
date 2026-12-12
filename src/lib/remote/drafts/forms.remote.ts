@@ -14,7 +14,7 @@ const loadSchema = v.object({
 	draftId: logDraftIdParamSchema
 });
 
-export const load = guardedQuery(loadSchema, function* (input, { user, event }) {
+export const load = guardedQuery(loadSchema, function* (input, { user }) {
 	const Drafts = yield* LogDraftService;
 
 	if (input.draftId === "new") {
@@ -28,7 +28,6 @@ export const load = guardedQuery(loadSchema, function* (input, { user, event }) 
 			kind: "character" as const,
 			name: "",
 			date: Date.now(),
-			timezone: event.locals.app.settings.timezone,
 			type: "game" as const,
 			experience: 0,
 			acp: 0,
@@ -47,12 +46,9 @@ export const load = guardedQuery(loadSchema, function* (input, { user, event }) 
 	return { id: row.id, ...row.data };
 });
 
-export const save = guardedForm("unchecked", function* (input: LogDraftSchemaIn, { user, issue, event }) {
+export const save = guardedForm("unchecked", function* (input: LogDraftSchemaIn, { user, issue }) {
 	const Drafts = yield* LogDraftService;
-	const parsed = yield* formParse(logDraftSchema, {
-		...input,
-		timezone: input.timezone || event.locals.app.settings.timezone
-	});
+	const parsed = yield* formParse(logDraftSchema, input);
 	const { id, ...fields } = parsed;
 	const data = yield* formParse(logDraftDataSchema, fields);
 

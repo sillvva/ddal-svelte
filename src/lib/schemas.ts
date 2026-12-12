@@ -70,7 +70,7 @@ export const emptyToNull = <T extends v.GenericSchema>(schema: T) =>
 	);
 
 export const integer = v.pipe(v.number(), v.integer());
-const baseDate = v.pipe(v.number("Required"), v.minValue(new Date(2014, 0).getTime(), "Date must be 2014 or later"));
+const baseDate = v.pipe(v.number("Required"), v.minValue(Date.UTC(2014, 0), "Date must be 2014 or later"));
 export const date = v.pipe(
 	baseDate,
 	v.transform((input) => new Date(input)),
@@ -78,7 +78,7 @@ export const date = v.pipe(
 );
 export const nullableDate = v.pipe(
 	v.number(),
-	v.check((input) => new Date(input).getFullYear() >= 2014 || input === 0, "Date must be 2014 or later"),
+	v.check((input) => new Date(input).getUTCFullYear() >= 2014 || input === 0, "Date must be 2014 or later"),
 	v.transform((input) => (input ? new Date(input) : null)),
 	v.nullable(v.date())
 );
@@ -206,7 +206,6 @@ export const logSchema = v.object({
 	id: logIdSchema,
 	name: v.pipe(requiredString, shortString),
 	date: date,
-	timezone: timezoneSchema,
 	characterId: emptyToNull(orEmpty(characterIdSchema)),
 	characterName: shortString,
 	appliedDate: nullableDate,
@@ -259,7 +258,6 @@ const storedDraftDate = v.optional(
 const logDraftEntries = {
 	...pick(logSchema.entries, [
 		"name",
-		"timezone",
 		"type",
 		"experience",
 		"acp",

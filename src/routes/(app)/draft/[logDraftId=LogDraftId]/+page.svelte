@@ -8,8 +8,11 @@
 	import StoreLogDraft from "#lib/components/log-drafts/store.svelte";
 	import { logDraftMemory } from "#lib/log-draft.svelte.js";
 	import * as API from "#lib/remote/index.js";
+	import { getGlobal } from "#lib/stores.svelte.js";
+	import { formatDate } from "#lib/util.js";
 
 	const { params } = $props();
+	const global = getGlobal();
 
 	/** A link to a deleted or expired draft should not leave its old copy on offer. */
 	function forgetMissingDraft() {
@@ -51,7 +54,7 @@
 			Nothing is saved until you save that log.
 		</p>
 		<p class="text-sm text-base-content/70">
-			Available until {new Date(draft.expiresAt).toLocaleDateString([], { dateStyle: "medium" })}.
+			Available until {formatDate(new Date(draft.expiresAt), global.app.settings.timezone)}.
 		</p>
 		{#if !isDm}
 			<LogDraftCharacterPicker {characters} />

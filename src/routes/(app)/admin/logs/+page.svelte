@@ -6,7 +6,8 @@
 	import { successToast } from "#lib/factories.svelte.js";
 	import { getItemRange, getPaginationRange } from "#lib/pagination.js";
 	import * as API from "#lib/remote/index.js";
-	import { getRelativeTime, parseEffectResult } from "#lib/util.js";
+	import { getGlobal } from "#lib/stores.svelte.js";
+	import { formatDate, getRelativeTime, parseEffectResult } from "#lib/util.js";
 	import { goto } from "$app/navigation";
 	import { debounce } from "@sillvva/utils";
 	import { queryParameters, ssp } from "sveltekit-search-params";
@@ -51,10 +52,7 @@
 		window.scrollTo({ top: 0, behavior: "smooth" });
 	}
 
-	const formatter = new Intl.DateTimeFormat(navigator.language, {
-		dateStyle: "full",
-		timeStyle: "long"
-	});
+	const global = getGlobal();
 
 	let logSearchReference = $state("");
 
@@ -223,7 +221,7 @@
 												{getRelativeTime(log.timestamp)}
 											</span>
 											<span class="hidden flex-1 text-base-content/60 max-sm:group-data-[details=true]:block">
-												{formatter.format(log.timestamp)}
+												{formatDate(new Date(log.timestamp), global.app.settings.timezone)}
 											</span>
 											by
 											<span class="text-base-content">{log.annotations.username || "Unknown"}</span>
@@ -243,10 +241,12 @@
 								</span>
 							</td>
 							<td class="whitespace-nowrap max-sm:hidden sm:group-data-[details=true]:hidden">
-								<span class="sm:tooltip" data-tip={formatter.format(log.timestamp)}>{getRelativeTime(log.timestamp)}</span>
+								<span class="sm:tooltip" data-tip={formatDate(new Date(log.timestamp), global.app.settings.timezone)}>
+									{getRelativeTime(log.timestamp)}
+								</span>
 							</td>
 							<td class="hidden sm:group-data-[details=true]:table-cell">
-								{formatter.format(log.timestamp)}
+								{formatDate(new Date(log.timestamp), global.app.settings.timezone)}
 							</td>
 							<td class="max-xs:hidden">
 								<div class="flex justify-end gap-2">

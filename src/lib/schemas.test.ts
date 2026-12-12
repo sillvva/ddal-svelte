@@ -45,7 +45,6 @@ function dmLogInput(overrides: Partial<DmLogSchemaIn> = {}): DmLogSchemaIn {
 		id: v7(),
 		name: "Session",
 		date: Date.UTC(2024, 0, 1),
-		timezone: "",
 		characterId: "",
 		characterName: "",
 		appliedDate: 0,

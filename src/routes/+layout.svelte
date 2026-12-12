@@ -3,6 +3,8 @@
 	import { afterNavigate, onNavigate } from "$app/navigation";
 	import * as API from "#lib/remote/index.js";
 	import { getGlobal, getLogger } from "#lib/stores.svelte.js";
+	import { getLocalTimeZone } from "@internationalized/date";
+	import { onMount } from "svelte";
 	import { Toaster } from "svelte-sonner";
 	import "../app.css";
 
@@ -13,6 +15,10 @@
 	const global = getGlobal();
 	const request = await API.app.queries.request();
 	global.app = request.app;
+
+	onMount(() => {
+		global.app.settings.timezone = getLocalTimeZone();
+	});
 
 	// `data-navigating` lets e2e tests wait out client-side navigations: SvelteKit updates the URL before the new page renders.
 	onNavigate(({ complete, from, to, shallow }) => {

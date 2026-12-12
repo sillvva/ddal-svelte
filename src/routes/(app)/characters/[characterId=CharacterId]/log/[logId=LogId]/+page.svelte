@@ -86,7 +86,6 @@
 				<Input field={form.fields.characterId} hidden />
 				<Input field={form.fields.characterName} hidden />
 				<Input field={form.fields.appliedDate} type="number" hidden />
-				<Input field={form.fields.timezone} hidden />
 				{#if !firstLog}
 					<Control class="col-span-12 sm:col-span-2 md:col-span-3 lg:col-span-4">
 						<InputWrapper field={form.fields.type} as="select" label="Log Type">
@@ -114,7 +113,6 @@
 					<DateInput
 						field={form.fields.date}
 						label="Date"
-						timezone={data.timezone}
 						onchange={(timestamp) => {
 							const available = getItemEntities(character, { excludeDropped: true, logId: log.id, asOf: timestamp });
 							const itemIds = new Set<string>(available.magicItems.map((item) => item.id));
