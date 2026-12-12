@@ -1,45 +1,59 @@
 <script lang="ts" generics="V extends RemoteFormFieldValue">
 	import type { RemoteFormField, RemoteFormFieldValue } from "$app/server";
+	import type { Snippet } from "svelte";
 	import type { HTMLInputAttributes } from "svelte/elements";
 	import FieldMessage from "./field-message.svelte";
 	import InputWrapper from "./input-wrapper.svelte";
 
 	type InputTypeMap =
-		| { type?: "text"; field: RemoteFormField<string>; value?: string }
+		| { type?: "text"; field: RemoteFormField<string>; value?: string; join?: Snippet }
 		| {
-				type: "email" | "password" | "url" | "tel" | "search" | "button" | "reset" | "color" | "button" | "hidden";
+				type: "email" | "password" | "url" | "tel" | "search";
 				field: RemoteFormField<string>;
 				value?: string;
+				join?: Snippet;
 		  }
-		| { type: "number"; field: RemoteFormField<number>; value?: number }
-		| { type: "range"; field: RemoteFormField<number>; value?: number }
+		| {
+				type: "hidden" | "button" | "reset" | "color";
+				field: RemoteFormField<string>;
+				value?: string;
+				join?: undefined;
+		  }
+		| { type: "number"; field: RemoteFormField<number>; value?: number; join?: Snippet }
+		| { type: "range"; field: RemoteFormField<number>; value?: number; join?: undefined }
 		| {
 				type: "checkbox";
 				value?: boolean;
 				field: RemoteFormField<boolean>;
+				join?: undefined;
 		  }
 		| {
 				type: "checkbox";
 				value: string;
 				field: RemoteFormField<string[]>;
+				join?: undefined;
 		  }
 		| {
 				type: "radio";
 				value: string;
 				field: RemoteFormField<string>;
+				join?: undefined;
 		  }
 		| {
 				type: "submit";
 				value: string;
 				field: RemoteFormField<string>;
+				join?: undefined;
 		  }
 		| {
 				type: "file";
 				field: RemoteFormField<File>;
+				join?: undefined;
 		  }
 		| {
 				type: "file multiple";
 				field: RemoteFormField<File[]>;
+				join?: undefined;
 		  };
 
 	type Props = {
@@ -51,7 +65,7 @@
 	} & InputTypeMap &
 		Omit<HTMLInputAttributes, "type" | "name" | "id" | "value" | "checked" | "defaultValue" | "defaultChecked">;
 
-	let { label, description, warning, hidden, required, ...rest }: Props = $props();
+	let { label, description, warning, hidden, required, join, ...rest }: Props = $props();
 
 	const map: InputTypeMap = $derived(rest);
 	const attributes = $derived({
@@ -97,13 +111,7 @@
 		<input {...attributes} aria-invalid={invalid} id={name} type="checkbox" class="checkbox checkbox-primary" />
 	</label>
 {:else}
-	<InputWrapper
-		type={hidden ? "hidden" : map.type || "text"}
-		{label}
-		labelFor={name}
-		{required}
-		fieldErrors={issues?.map((issue) => issue.message)}
-	>
+	{#snippet input()}
 		<input
 			{...attributes}
 			aria-invalid={invalid}
@@ -111,11 +119,28 @@
 			class={[
 				map.type !== "hidden" &&
 					!hidden &&
-					"input w-full user-invalid:border-error focus:border-primary focus:aria-[invalid]:border-error max-sm:text-base"
+					"input w-full user-invalid:border-error focus:border-primary focus:aria-[invalid]:border-error max-sm:text-base",
+				join && "join-item"
 			]}
 			autocomplete={rest.autocomplete || "off"}
 			{required}
 			{hidden}
 		/>
+	{/snippet}
+	<InputWrapper
+		type={hidden ? "hidden" : map.type || "text"}
+		{label}
+		labelFor={name}
+		{required}
+		fieldErrors={issues?.map((issue) => issue.message)}
+	>
+		{#if join}
+			<div class="join">
+				{@render input()}
+				{@render join()}
+			</div>
+		{:else}
+			{@render input()}
+		{/if}
 	</InputWrapper>
 {/if}

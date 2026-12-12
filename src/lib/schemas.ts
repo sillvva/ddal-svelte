@@ -124,6 +124,11 @@ export const editCharacterSchema = v.object({
 
 const storedImageContentTypeSchema = v.picklist(STORED_IMAGE_CONTENT_TYPES);
 
+/** A D&D Beyond character URL or numeric ID. The server extracts the ID and rejects anything else. */
+export const dndBeyondImportSchema = v.object({
+	url: v.pipe(v.string(), v.trim(), v.nonEmpty("Enter a D&D Beyond character URL or ID"), v.maxLength(300, "Value is too long"))
+});
+
 export type PrepareCharacterImageSchema = v.InferOutput<typeof prepareCharacterImageSchema>;
 export const prepareCharacterImageSchema = v.object({
 	characterId: characterIdSchema,
