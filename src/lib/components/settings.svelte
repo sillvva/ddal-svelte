@@ -106,14 +106,6 @@
 	);
 
 	onMount(() => {
-		const handleOpenSettings = () => void (open = true);
-		document.addEventListener("open-settings", handleOpenSettings);
-		return () => {
-			document.removeEventListener("open-settings", handleOpenSettings);
-		};
-	});
-
-	onMount(() => {
 		const account =
 			userAccounts.find((a) => a.providerId === global.app.settings.provider) ||
 			userAccounts.find((a) => a.name === user?.name && a.email === user?.email) ||
