@@ -240,7 +240,7 @@
 			<li>
 				<div class="flex items-center gap-2 py-0 hover:bg-transparent">
 					<span class="flex-1">Timezone</span>
-					<span class="text-sm text-base-content">{global.app.settings.timezone}</span>
+					<span class="text-sm">{global.app.settings.timezone}</span>
 				</div>
 			</li>
 		</ul>
