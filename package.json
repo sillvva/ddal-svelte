@@ -26,7 +26,7 @@
 		"test:e2e": "pnpm exec playwright install chromium && playwright test",
 		"test:e2e:cleanup": "node --experimental-strip-types e2e/cleanup.ts",
 		"test:e2e:guard": "node --experimental-strip-types e2e/guard-check.ts",
-		"op:test:e2e": "pnpm op:run env E2E_ALLOW_LOCAL=1 pnpm test:e2e",
+		"op:test:e2e": "pnpm db:local:up && pnpm op:run env E2E_ALLOW_LOCAL=1 pnpm test:e2e",
 		"op:test:e2e:cleanup": "pnpm op:run env E2E_ALLOW_LOCAL=1 pnpm test:e2e:cleanup",
 		"op:test": "pnpm test:unit && pnpm op:test:e2e",
 		"op:worktree:setup": "./scripts/worktree-setup.sh",
