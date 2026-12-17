@@ -70,14 +70,6 @@
 		avatarOpen = true;
 	}
 
-	function openContactDeveloper() {
-		contactPageUrl = window.location.href;
-		contactUserAgent = navigator.userAgent;
-		contactInstanceKey += 1;
-		open = false;
-		contactOpen = true;
-	}
-
 	function closeAvatar() {
 		if (avatarUploading || avatarSavePending) return;
 		avatarOpen = false;
@@ -91,6 +83,14 @@
 		if (!parsed) return;
 		avatarOpen = false;
 		stagedAvatar = null;
+	}
+
+	function openContactDeveloper() {
+		contactPageUrl = window.location.href;
+		contactUserAgent = navigator.userAgent;
+		contactInstanceKey += 1;
+		open = false;
+		contactOpen = true;
 	}
 
 	const userAccounts = $derived(user ? await API.auth.queries.getAccounts() : []);
