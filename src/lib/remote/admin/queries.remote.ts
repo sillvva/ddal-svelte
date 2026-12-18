@@ -32,7 +32,7 @@ export const getAppLogs = guardedQuery(
 		const mode = event.locals.app.settings.mode;
 		const highlighter = yield* Effect.tryPromise(() => getSingletonHighlighter(highlighterConfig));
 
-		const { logs, metadata, pagination } = yield* Admin.get.logs(search, { page, pageSize: APP_LOGS_PAGE_SIZE }).pipe(
+		return yield* Admin.get.logs(search, { page, pageSize: APP_LOGS_PAGE_SIZE }).pipe(
 			Effect.map(({ logs, metadata, pagination }) => ({
 				logs: logs.map((log) => {
 					const context = log.annotations.context ?? (log.annotations as { extra?: Record<string, unknown> }).extra ?? {};
@@ -54,8 +54,6 @@ export const getAppLogs = guardedQuery(
 				pagination
 			}))
 		);
-
-		return { logs, metadata, pagination };
 	},
 	"admin"
 );
