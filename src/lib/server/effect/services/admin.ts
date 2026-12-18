@@ -4,13 +4,13 @@ import { parseCharacter } from "#lib/entities.js";
 import { APP_LOGS_PAGE_SIZE } from "#lib/pagination.js";
 import type { AppLogId, UserId } from "#lib/schemas.js";
 import { characterIncludes } from "#lib/server/db/includes.js";
-import { DBService, runQuery, type Filter, type Transaction, type TRSchema } from "#lib/server/db/index.js";
+import { DBService, DrizzleError, runQuery, type Filter, type Transaction, type TRSchema } from "#lib/server/db/index.js";
 import type { relations } from "#lib/server/db/relations.js";
 import { appLogs, type InsertAppLog } from "#lib/server/db/schema.js";
 import { withErrorContext, type ErrorParams } from "#lib/server/effect/errors.js";
 import { DrizzleSearchParser } from "@sillvva/search/drizzle";
 import { isDefined, isTupleOf, sorter } from "@sillvva/utils";
-import { count, EmptyFilter, eq, relationsFilterToSQL, SQL, sql, type AnyTableFilter } from "drizzle-orm";
+import { EmptyFilter, eq, sql } from "drizzle-orm";
 import { Context, Data, DateTime, Effect, Layer } from "effect";
 
 export class UserNotFoundError extends Data.TaggedError("UserNotFoundError")<ErrorParams> {
@@ -215,14 +215,15 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 						const requestedPage = Math.max(1, Math.floor(options.page ?? 1));
 						const { where, orderBy, metadata } = search.trim() ? logSearch.parse(search.trim()) : {};
 						const whereFilter = where ?? EmptyFilter;
-						const builtWhere = relationsFilterToSQL(
-							appLogs,
-							whereFilter === EmptyFilter ? EmptyFilter : (whereFilter as AnyTableFilter)
-						);
-						const whereSql = builtWhere.sql ? new SQL(builtWhere.sql) : undefined;
+						const matchingLogs = db.query.appLogs.findMany({
+							where: whereFilter,
+							columns: { id: true }
+						});
 
-						const countRows = yield* runQuery(db.select({ total: count() }).from(appLogs).where(whereSql));
-						const total = countRows[0]?.total ?? 0;
+						const total = yield* Effect.tryPromise({
+							try: () => db.$count(sql`${matchingLogs} as matching_logs`),
+							catch: (err) => new DrizzleError(err, matchingLogs.toSQL())
+						});
 						const totalPages = Math.max(1, Math.ceil(total / pageSize));
 						const page = Math.min(requestedPage, totalPages);
 

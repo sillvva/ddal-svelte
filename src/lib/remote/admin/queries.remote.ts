@@ -17,7 +17,7 @@ export const getBaseSearch = query(() =>
 		const today = yield* DateTime.now;
 		const weekAgo = today.pipe(DateTime.subtract({ days: 7 }));
 		const range = `${DateTime.formatIsoDateUtc(weekAgo)}..${DateTime.formatIsoDateUtc(today)}`;
-		return { query: `level:warn date:${range}`, validKeys };
+		return { query: `(level:warn OR level:error) date:${range}`, validKeys };
 	})
 );
 
