@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { topLayerDialog } from "#lib/attachments.js";
+	import Link from "#lib/components/link.svelte";
 	import { successToast } from "#lib/factories.svelte.js";
 	import { logDraftMemory, type StoredLogDraft } from "#lib/log-draft.svelte.js";
 	import * as API from "#lib/remote/index.js";
 	import type { LogId } from "#lib/schemas.js";
 	import { parseEffectResult } from "#lib/util.js";
-	import Link from "#lib/components/link.svelte";
 	import LogDraftShare from "./share.svelte";
 
 	interface Props {
@@ -16,7 +16,7 @@
 
 	let { logId, compact = false }: Props = $props();
 
-	let pending = $state(false);
+	let pending = $state.raw(false);
 	let copied = $state.raw<StoredLogDraft | null>(null);
 
 	async function copyDraft() {

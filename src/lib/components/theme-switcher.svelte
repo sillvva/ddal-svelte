@@ -8,7 +8,7 @@
 	const global = getGlobal();
 	const mq = new MediaQuery("(prefers-color-scheme: dark)");
 
-	let dialogOpen = $state(false);
+	let dialogOpen = $state.raw(false);
 
 	const current = $derived(themes.find((theme) => theme.value === global.app.settings.theme) ?? themes[0]);
 	const systemTheme = $derived(themes.find((theme) => theme.value === "system"));

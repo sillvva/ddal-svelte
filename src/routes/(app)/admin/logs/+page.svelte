@@ -36,7 +36,7 @@
 		}
 	});
 
-	let debouncing = $state(false);
+	let debouncing = $state.raw(false);
 	const debouncedSearch = debounce((query: string) => {
 		const nextSearch = query.trim() || null;
 		if (params.s !== nextSearch) {
@@ -54,7 +54,7 @@
 
 	const global = getGlobal();
 
-	let logSearchReference = $state("");
+	let logSearchReference = $state.raw("");
 
 	async function openLogSearchReference() {
 		if (!logSearchReference) {

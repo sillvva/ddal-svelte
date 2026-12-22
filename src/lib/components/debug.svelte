@@ -12,7 +12,7 @@
 
 	const global = getGlobal();
 
-	let tooltip = $state("Copy to clipboard");
+	let tooltip = $state.raw("Copy to clipboard");
 
 	const highlighter = await getSingletonHighlighter(highlighterConfig);
 	const stringified = $derived(JSON.stringify(data ?? {}, null, 2));

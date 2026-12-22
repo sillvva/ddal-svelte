@@ -12,7 +12,7 @@
 	const global = getGlobal();
 	await API.auth.queries.onboarding();
 
-	let avatarUploading = $state(false);
+	let avatarUploading = $state.raw(false);
 	const initialData = {
 		name: "",
 		email: "",

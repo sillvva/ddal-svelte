@@ -56,9 +56,9 @@
 		description
 	}: Props = $props();
 
-	let debug = $state(false);
-	let open = $state(false);
-	let changed = $state(false);
+	let debug = $state.raw(false);
+	let open = $state.raw(false);
+	let changed = $state.raw(false);
 
 	const input = $derived(inputField.value() || "");
 	const attributes = $derived(inputField.as("text"));

@@ -24,16 +24,16 @@
 	const { user, session, canContactDeveloper } = $derived(await API.app.queries.request());
 	const global = getGlobal();
 
-	let deleteConfirmOpen = $state(false);
-	let confirmation = $state("");
-	let deleteAccountForm = $state<HTMLFormElement | null>(null);
-	let avatarOpen = $state(false);
-	let avatarUploading = $state(false);
-	let stagedAvatar = $state<{ uploadId: ImageUploadId; imageUrl: string } | null>(null);
-	let contactOpen = $state(false);
-	let contactPageUrl = $state("");
-	let contactUserAgent = $state("");
-	let contactInstanceKey = $state(0);
+	let deleteConfirmOpen = $state.raw(false);
+	let confirmation = $state.raw("");
+	let deleteAccountForm = $state.raw<HTMLFormElement | null>(null);
+	let avatarOpen = $state.raw(false);
+	let avatarUploading = $state.raw(false);
+	let stagedAvatar = $state.raw<{ uploadId: ImageUploadId; imageUrl: string } | null>(null);
+	let contactOpen = $state.raw(false);
+	let contactPageUrl = $state.raw("");
+	let contactUserAgent = $state.raw("");
+	let contactInstanceKey = $state.raw(0);
 
 	const canEditAvatar = $derived(!!user && user.accounts.length === 0);
 	const avatarSavePending = $derived(!!API.images.actions.saveAvatar.pending);

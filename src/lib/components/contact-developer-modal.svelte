@@ -30,8 +30,8 @@
 	let { open = $bindable(false), pageUrl, userAgent, instanceKey }: Props = $props();
 
 	let formEl = $state.raw<HTMLFormElement | undefined>();
-	let submittedState = $state<{ key: number; issue: SubmittedIssueResult } | null>(null);
-	let errorState = $state<{ key: number; message: string } | null>(null);
+	let submittedState = $state.raw<{ key: number; issue: SubmittedIssueResult } | null>(null);
+	let errorState = $state.raw<{ key: number; message: string } | null>(null);
 
 	const submitted = $derived(submittedState?.key === instanceKey ? submittedState.issue : null);
 	const unexpectedError = $derived(errorState?.key === instanceKey ? errorState.message : null);

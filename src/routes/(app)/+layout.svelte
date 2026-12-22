@@ -24,8 +24,8 @@
 	const global = getGlobal();
 	const { user } = $derived(await API.app.queries.request());
 
-	let settingsOpen = $state(false);
-	let loadingImage = $state(true);
+	let settingsOpen = $state.raw(false);
+	let loadingImage = $state.raw(true);
 
 	afterNavigate(({ shallow }) => {
 		if (shallow) return;

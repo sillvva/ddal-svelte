@@ -21,20 +21,11 @@
 
 	const earliest = Date.UTC(2014, 0);
 
-	let {
-		field,
-		label,
-		min = earliest,
-		max = new Date().getTime(),
-		required,
-		description,
-		onchange,
-		...rest
-	}: Props = $props();
+	let { field, label, min = earliest, max = new Date().getTime(), required, description, onchange, ...rest }: Props = $props();
 
 	const global = getGlobal();
 
-	let debug = $state(false);
+	let debug = $state.raw(false);
 
 	const tz = $derived(global.app.settings.timezone || "UTC");
 	const issues = $derived(field.issues());

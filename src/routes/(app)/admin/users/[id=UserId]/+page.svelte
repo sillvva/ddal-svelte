@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { matchesDeleteConfirmation, deleteConfirmationSegment } from "#lib/admin-user.js";
+	import { deleteConfirmationSegment, matchesDeleteConfirmation } from "#lib/admin-user.js";
 	import { hotkey } from "#lib/attachments.js";
 	import Head from "#lib/components/head.svelte";
 	import Link from "#lib/components/link.svelte";
@@ -33,10 +33,10 @@
 	const deleteConfirmation = $derived(deleteForm.fields.confirmation.value() ?? "");
 	const deleteConfirmed = $derived(matchesDeleteConfirmation(user.id, deleteConfirmation));
 	const deletePending = $derived(!!deleteForm.pending);
-	let deleteOpen = $state(false);
+	let deleteOpen = $state.raw(false);
 
 	const revoking = new SvelteSet<string>();
-	let revokingAll = $state(false);
+	let revokingAll = $state.raw(false);
 
 	function providerName(providerId: string) {
 		return PROVIDERS.find((provider) => provider.id === providerId)?.name ?? providerId;

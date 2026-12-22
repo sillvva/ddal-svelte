@@ -23,7 +23,7 @@
 
 	let { params } = $props();
 
-	let notesUploading = $state(false);
+	let notesUploading = $state.raw(false);
 </script>
 
 <svelte:boundary>

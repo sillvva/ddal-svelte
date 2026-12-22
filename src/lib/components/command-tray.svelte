@@ -5,7 +5,7 @@
 
 	const request = await API.app.queries.request();
 
-	let open = $state(false);
+	let open = $state.raw(false);
 	let pending: Fork | null = null;
 
 	function preload() {

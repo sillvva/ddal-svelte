@@ -62,11 +62,11 @@
 	const startingUrl = untrack(() =>
 		props.purpose === "character" ? fieldValue() || props.savedUrl || "" : props.savedUrl || ""
 	);
-	let uploadedUrl = $state(isStoredImage(startingUrl) ? startingUrl : "");
-	let uploading = $state(false);
-	let failure = $state("");
-	let status = $state("");
-	let dragDepth = $state(0);
+	let uploadedUrl = $state.raw(isStoredImage(startingUrl) ? startingUrl : "");
+	let uploading = $state.raw(false);
+	let failure = $state.raw("");
+	let status = $state.raw("");
+	let dragDepth = $state.raw(0);
 
 	const acceptingDrop = $derived(dragDepth > 0 && !uploading);
 	const acceptedTypes = $derived<ReadonlySet<string>>(

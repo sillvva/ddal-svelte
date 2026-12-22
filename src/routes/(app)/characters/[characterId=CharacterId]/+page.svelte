@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { hotkey } from "#lib/attachments.js";
 	import { authClient } from "#lib/auth.js";
-	import CopyLogDraft from "#lib/components/log-drafts/copy.svelte";
 	import Error from "#lib/components/error.svelte";
 	import Head from "#lib/components/head.svelte";
 	import Items from "#lib/components/items.svelte";
 	import Link from "#lib/components/link.svelte";
+	import CopyLogDraft from "#lib/components/log-drafts/copy.svelte";
 	import Markdown from "#lib/components/markdown.svelte";
 	import NavMenu from "#lib/components/nav-menu.svelte";
 	import SearchResults from "#lib/components/search-results.svelte";
@@ -40,7 +40,7 @@
 
 	const global = getGlobal();
 	const draftMemory = logDraftMemory();
-	let draftReady = $state(false);
+	let draftReady = $state.raw(false);
 	const hasStoredDraft = $derived(draftReady && draftMemory.current?.data.kind === "character");
 
 	/** SSR can't see browser storage, so the split button waits until this markup has hydrated. */

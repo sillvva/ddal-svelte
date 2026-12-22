@@ -13,7 +13,7 @@
 
 	let { id }: Props = $props();
 
-	let qrOpen = $state(false);
+	let qrOpen = $state.raw(false);
 	const link = $derived(`${page.url.origin}${logDraftPath(id)}`);
 </script>
 

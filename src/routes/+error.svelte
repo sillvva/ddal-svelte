@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { browser, dev } from "$app/env";
-	import { page } from "$app/state";
 	import Debug from "#lib/components/debug.svelte";
 	import * as API from "#lib/remote/index.js";
 	import { uuidV7 } from "#lib/schemas.js";
 	import { getLogger } from "#lib/stores.svelte.js";
+	import { browser, dev } from "$app/env";
+	import { page } from "$app/state";
 	import { useOs } from "@svelteuidev/composables";
 	import * as v from "valibot";
 	import Layout from "./(app)/+layout.svelte";
 
-	let display = $state(!dev);
+	let display = $state.raw(!dev);
 
 	const os = useOs();
 	const logger = getLogger();

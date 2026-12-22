@@ -61,9 +61,9 @@
 		...rest
 	}: Props = $props();
 
-	let mode = $state("edit");
-	let pending = $state(0);
-	let dragDepth = $state(0);
+	let mode = $state.raw("edit");
+	let pending = $state.raw(0);
+	let dragDepth = $state.raw(0);
 	let textarea: HTMLTextAreaElement | undefined;
 
 	const attributes = $derived(field.as("text"));
@@ -93,20 +93,20 @@
 	] as const;
 
 	/** Null until the textarea is first focused, so toolbar edits before then go at the end. */
-	let caret = $state<number | null>(null);
+	let caret = $state.raw<number | null>(null);
 	let menuSelection = { start: 0, end: 0 };
-	let headingMenu = $state<HTMLElement>();
-	let linkMenu = $state<HTMLElement>();
-	let linkUrlInput = $state<HTMLInputElement>();
-	let linkText = $state("");
-	let linkUrl = $state("");
-	let linkError = $state("");
-	let imageMenu = $state<HTMLElement>();
-	let imageUrlInput = $state<HTMLInputElement>();
-	let imageAlt = $state("");
-	let imageUrl = $state("");
-	let imageError = $state("");
-	let fileInput = $state<HTMLInputElement>();
+	let headingMenu = $state.raw<HTMLElement>();
+	let linkMenu = $state.raw<HTMLElement>();
+	let linkUrlInput = $state.raw<HTMLInputElement>();
+	let linkText = $state.raw("");
+	let linkUrl = $state.raw("");
+	let linkError = $state.raw("");
+	let imageMenu = $state.raw<HTMLElement>();
+	let imageUrlInput = $state.raw<HTMLInputElement>();
+	let imageAlt = $state.raw("");
+	let imageUrl = $state.raw("");
+	let imageError = $state.raw("");
+	let fileInput = $state.raw<HTMLInputElement>();
 
 	const previewing = $derived(preview && mode === "preview");
 	const headingLevel = $derived(headingLevelAt(value, caret ?? value.length));

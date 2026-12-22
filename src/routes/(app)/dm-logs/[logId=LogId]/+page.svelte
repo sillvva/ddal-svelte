@@ -19,7 +19,7 @@
 
 	const { params } = $props();
 
-	let notesUploading = $state(false);
+	let notesUploading = $state.raw(false);
 
 	const initialErrors = $derived(params.logId !== "new");
 	const fromDraft = $derived(page.url.searchParams.get("fromDraft") === "1");

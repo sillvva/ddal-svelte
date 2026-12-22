@@ -33,7 +33,7 @@ export function setCookie<TSchema extends v.GenericSchema>(
 }
 
 export class Global {
-	private _app = $state(appDefaults);
+	private _app = $state.deep(appDefaults);
 	private _pageLoader: boolean = $state.raw(false);
 
 	constructor() {

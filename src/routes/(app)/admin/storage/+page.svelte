@@ -22,16 +22,16 @@
 
 	const queue = $derived(await API.admin.queries.getPendingDeletions());
 
-	let purging = $state(false);
+	let purging = $state.raw(false);
 	const busyKeys = new SvelteSet<string>();
 
-	let scanning = $state(false);
-	let deletingOrphans = $state(false);
+	let scanning = $state.raw(false);
+	let deletingOrphans = $state.raw(false);
 	let scan = $state.raw<ScanResult | null>(null);
 	let lastSweepResult = $state.raw<SweepDeleteResult | null>(null);
-	let orphanFilter = $state("");
-	let confirmOpen = $state(false);
-	let confirmInput = $state("");
+	let orphanFilter = $state.raw("");
+	let confirmOpen = $state.raw(false);
+	let confirmInput = $state.raw("");
 
 	const filteredOrphans = $derived.by(() => {
 		if (!scan) return [];

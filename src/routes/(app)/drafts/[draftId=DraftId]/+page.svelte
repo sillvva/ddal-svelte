@@ -25,7 +25,7 @@
 	const global = getGlobal();
 
 	const savedId = $derived(params.draftId === "new" ? null : params.draftId);
-	let removing = $state(false);
+	let removing = $state.raw(false);
 
 	async function removeDraft(id: LogDraftId) {
 		if (removing) return;

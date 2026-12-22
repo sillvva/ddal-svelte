@@ -22,12 +22,12 @@
 	const initialErrors = $derived(params.characterId !== "new");
 
 	let data = $derived.deep(character);
-	let imageUploadPending = $state(false);
-	let populateOpen = $state(false);
+	let imageUploadPending = $state.raw(false);
+	let populateOpen = $state.raw(false);
 
 	type ImportedField = "name" | "race" | "class" | "imageUrl";
 	/** Fields changed by the last D&D Beyond refresh, highlighted for review. */
-	let updated = $state<Partial<Record<ImportedField, true>>>({});
+	let updated = $state.raw<Partial<Record<ImportedField, true>>>({});
 
 	type FieldLike = { value(): unknown; set(value: string): void };
 

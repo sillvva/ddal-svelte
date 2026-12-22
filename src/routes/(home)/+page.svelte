@@ -19,8 +19,8 @@
 	);
 
 	const lastMethod = authClient.getLastUsedLoginMethod();
-	let showPasskeyWarning = $state(false);
-	let passkeyPending = $state(false);
+	let showPasskeyWarning = $state.raw(false);
+	let passkeyPending = $state.raw(false);
 
 	function afterPasskeySignIn(signedIn: boolean) {
 		if (signedIn) {

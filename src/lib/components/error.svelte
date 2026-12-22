@@ -18,7 +18,7 @@
 	const logger = getLogger();
 	const err = $derived(logger.log(error, boundary));
 
-	let display = $state(!dev);
+	let display = $state.raw(!dev);
 </script>
 
 <svelte:boundary>

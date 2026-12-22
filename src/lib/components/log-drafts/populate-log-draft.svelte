@@ -22,9 +22,9 @@
 
 	const memory = logDraftMemory();
 	const stored = $derived(memory.current && isKind(memory.current.data) ? memory.current.data : null);
-	let applying = $state(false);
+	let applying = $state.raw(false);
 	/** SSR can't see browser storage, so the bar renders only after this component has hydrated. */
-	let mounted = $state(false);
+	let mounted = $state.raw(false);
 
 	async function apply() {
 		if (!stored || applying) return;

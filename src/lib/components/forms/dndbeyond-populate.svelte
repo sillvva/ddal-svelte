@@ -22,9 +22,9 @@
 
 	let { mode, open = $bindable(false), sheetUrl = "", onpopulate }: Props = $props();
 
-	let url = $state("");
-	let loading = $state(false);
-	let cooldown = $state(false);
+	let url = $state.raw("");
+	let loading = $state.raw(false);
+	let cooldown = $state.raw(false);
 
 	const editable = $derived(mode === "edit" && parseDndBeyondCharacterId(sheetUrl) !== null);
 	const typedValid = $derived(parseDndBeyondCharacterId(url) !== null);

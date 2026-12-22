@@ -1,8 +1,8 @@
 <script lang="ts">
-	import CopyLogDraft from "#lib/components/log-drafts/copy.svelte";
 	import Head from "#lib/components/head.svelte";
 	import Items from "#lib/components/items.svelte";
 	import Link from "#lib/components/link.svelte";
+	import CopyLogDraft from "#lib/components/log-drafts/copy.svelte";
 	import Markdown from "#lib/components/markdown.svelte";
 	import NavMenu from "#lib/components/nav-menu.svelte";
 	import SearchResults from "#lib/components/search-results.svelte";
@@ -31,7 +31,7 @@
 
 	const global = getGlobal();
 	const draftMemory = logDraftMemory();
-	let draftReady = $state(false);
+	let draftReady = $state.raw(false);
 	const hasStoredDraft = $derived(draftReady && draftMemory.current?.data.kind === "dm");
 
 	/** SSR can't see browser storage, so the draft option waits until this markup has hydrated. */

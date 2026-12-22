@@ -447,7 +447,7 @@ export class GlobalSearchFactory extends BaseSearchFactory<SearchData> {
 	private MAX_RESULTS_WITHOUT_CATEGORY = 5 as const;
 	private MAX_RESULTS_WITH_CATEGORY = 10 as const;
 
-	private _category = $state<SearchData[number]["title"] | null>(null);
+	private _category = $state.raw<SearchData[number]["title"] | null>(null);
 	private _indexMap = new SvelteMap(
 		this._tdata.map((entry) => {
 			return [

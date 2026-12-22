@@ -14,7 +14,7 @@
 	}: Omit<HTMLInputAttributes, "class" | "name" | "value"> & { name?: string } = $props();
 
 	const searchValue = $derived(getPageSearchValue(page, name));
-	let draft = $state<string | null>(null);
+	let draft = $state.raw<string | null>(null);
 	const value = $derived(draft ?? searchValue);
 	let ref: HTMLInputElement;
 	let internalNav = 0;

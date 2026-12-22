@@ -19,12 +19,12 @@
 	const global = getGlobal();
 	const defaultSelected = resolveRoute(searchSections[0].href);
 
-	let selected = $state(defaultSelected);
-	let query = $state("");
-	let category = $state<SearchData[number]["title"] | null>(null);
+	let selected = $state.raw(defaultSelected);
+	let query = $state.raw("");
+	let category = $state.raw<SearchData[number]["title"] | null>(null);
 	let command: Command.Root | undefined;
-	let viewport = $state<HTMLDivElement | null>(null);
-	let input = $state<HTMLInputElement | null>(null);
+	let viewport = $state.raw<HTMLDivElement | null>(null);
+	let input = $state.raw<HTMLInputElement | null>(null);
 
 	const commandData = API.command.queries.getCommandData();
 	const searchData = $derived(commandData.current ?? []);
