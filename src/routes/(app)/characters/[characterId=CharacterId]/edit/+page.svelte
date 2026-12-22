@@ -10,7 +10,7 @@
 	import Head from "#lib/components/head.svelte";
 	import NavMenu from "#lib/components/nav-menu.svelte";
 	import { parseDndBeyondCharacterId, type DndBeyondImport } from "#lib/dndbeyond.js";
-	import { proxify, successToast } from "#lib/factories.svelte.js";
+	import { successToast } from "#lib/factories.svelte.js";
 	import * as API from "#lib/remote/index.js";
 	import { getGlobal } from "#lib/stores.svelte.js";
 
@@ -21,7 +21,7 @@
 	const character = $derived(await API.characters.forms.get({ param: params.characterId }));
 	const initialErrors = $derived(params.characterId !== "new");
 
-	let data = $derived(proxify(character));
+	let data = $derived.deep(character);
 	let imageUploadPending = $state(false);
 	let populateOpen = $state(false);
 

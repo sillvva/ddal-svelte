@@ -58,11 +58,6 @@ export function createContext<T>(createDefault?: () => T): [() => T, (context: T
 	];
 }
 
-export function proxify<T>(object: T) {
-	const _ = $state(object);
-	return _;
-}
-
 export type GenericFormConfig<T extends RemoteFormInput = RemoteFormInput> = ReturnType<typeof configureForm<T>>;
 export type GenericForm<T extends RemoteFormInput = RemoteFormInput> = ReturnType<GenericFormConfig<T>>;
 

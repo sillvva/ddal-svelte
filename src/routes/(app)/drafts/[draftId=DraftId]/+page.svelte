@@ -11,7 +11,7 @@
 	import Head from "#lib/components/head.svelte";
 	import LogDraftShare from "#lib/components/log-drafts/share.svelte";
 	import NavMenu from "#lib/components/nav-menu.svelte";
-	import { proxify, successToast } from "#lib/factories.svelte.js";
+	import { successToast } from "#lib/factories.svelte.js";
 	import { LOG_DRAFT_LIMIT, advancementType } from "#lib/log-draft.js";
 	import { logDraftMemory } from "#lib/log-draft.svelte.js";
 	import * as API from "#lib/remote/index.js";
@@ -71,16 +71,16 @@
 						? "Open this link, then fill a new DM log from the draft."
 						: "Players open this link, then fill a new log from the draft."}
 					It works until
-					<span class="font-semibold">{formatDate(new Date(shared.expiresAt), global.app.settings.timezone)}</span>, and
-					saving again restarts the 14 days. You can keep up to {LOG_DRAFT_LIMIT} drafts at a time. Click one of the buttons below to
-					share the draft with others.
+					<span class="font-semibold">{formatDate(new Date(shared.expiresAt), global.app.settings.timezone)}</span>, and saving
+					again restarts the 14 days. You can keep up to {LOG_DRAFT_LIMIT} drafts at a time. Click one of the buttons below to share
+					the draft with others.
 				</span>
 			</p>
 			<LogDraftShare id={savedId} />
 		</div>
 	{/if}
 
-	{let data = $derived(proxify(draft))}
+	{let data = $derived.deep(draft)}
 	<RemoteForm form={API.drafts.forms.save} {data} initialErrors={!!savedId} successMessage="Draft saved">
 		{#snippet children(ctx)}
 			{const { form } = $derived(ctx)}
