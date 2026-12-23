@@ -24,7 +24,6 @@
 	let category = $state.raw<SearchData[number]["title"] | null>(null);
 	let command: Command.Root | undefined;
 	let viewport = $state.raw<HTMLDivElement | null>(null);
-	let input = $state.raw<HTMLInputElement | null>(null);
 
 	const commandData = API.command.queries.getCommandData();
 	const searchData = $derived(commandData.current ?? []);
@@ -38,10 +37,6 @@
 	});
 	const resultsCount = $derived(search.results.reduce((sum, section) => sum + section.items.length, 0));
 	const categories = $derived(searchData.map((section) => section.title).filter((c) => c !== "Sections"));
-
-	$effect(() => {
-		input?.focus();
-	});
 
 	$effect(() => {
 		void search.results;
@@ -66,7 +61,7 @@
 				<Dialog.Title class="sr-only">Command Search</Dialog.Title>
 				<Dialog.Description class="sr-only">This is the command menu. Use the arrow keys to navigate.</Dialog.Description>
 				<Command.Root label="Command Menu" bind:this={command} bind:value={selected} class="flex flex-col gap-4" loop>
-					<Command.Input bind:ref={input}>
+					<Command.Input>
 						{#snippet child({ props })}
 							<div
 								class="join rounded-lg border border-input *:border-y-0 *:first:border-l-0 *:last:border-r-0 focus-within:border-primary *:focus:border-primary"
@@ -85,6 +80,9 @@
 												query = trimmed;
 												search.query = trimmed;
 											}
+										}}
+										{@attach (el) => {
+											el.focus();
 										}}
 									/>
 								</label>
