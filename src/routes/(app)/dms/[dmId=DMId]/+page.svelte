@@ -21,7 +21,7 @@
 
 <svelte:boundary>
 	{const dm = $derived(await API.dms.queries.get(params.dmId))}
-	{const data = $derived({
+	{let data = $derived.deep({
 		id: dm.id,
 		name: dm.name,
 		DCI: dm.DCI || ""
