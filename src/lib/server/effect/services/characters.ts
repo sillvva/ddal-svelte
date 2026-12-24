@@ -233,4 +233,4 @@ export class CharacterService extends Context.Service<CharacterService>()("Chara
 	static readonly layer = Layer.effect(this, this.make);
 }
 
-export const CharacterTx = (tx: Transaction) => CharacterService.layer.pipe(Layer.provide(DBService.layer(tx)));
+export const CharacterTx = (tx: Transaction) => CharacterService.layer.pipe(Layer.fresh, Layer.provide(DBService.layer(tx)));

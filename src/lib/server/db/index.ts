@@ -12,17 +12,15 @@ import {
 	type RelationsFilter,
 	type SQL
 } from "drizzle-orm";
-import type { PgAsyncTransaction, PgTable } from "drizzle-orm/pg-core";
-import { drizzle, type PostgresJsDatabase, type PostgresJsQueryResultHKT } from "drizzle-orm/postgres-js";
+import type { PgTable } from "drizzle-orm/pg-core";
+import { drizzle, type PostgresDatabase, type PostgresTransaction } from "drizzle-orm/postgres";
 import { Cause, Context, Data, Effect, Exit, Layer } from "effect";
-import postgres from "postgres";
 
 export type TRSchema = typeof relations;
-export type Database = PostgresJsDatabase<TRSchema>;
-export type Transaction = PgAsyncTransaction<PostgresJsQueryResultHKT, TRSchema>;
+export type Database = PostgresDatabase<TRSchema>;
+export type Transaction = PostgresTransaction<TRSchema>;
 
-const client = postgres(DATABASE_URL, { prepare: false });
-const db = drizzle({ client, relations });
+const db = drizzle({ connection: { url: DATABASE_URL, prepare: false }, relations });
 
 export class DBService extends Context.Service<DBService>()("DBService", {
 	make: Effect.fn("DBService")(function* (tx?: Transaction) {
@@ -61,7 +59,7 @@ export class DBService extends Context.Service<DBService>()("DBService", {
 	}
 
 	static async end() {
-		await client.end();
+		await db.$client.end();
 	}
 }
 

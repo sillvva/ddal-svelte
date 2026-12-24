@@ -323,7 +323,7 @@ export class AdminService extends Context.Service<AdminService>()("AdminService"
 	static readonly layer = Layer.effect(this, this.make);
 }
 
-export const AdminTx = (tx: Transaction) => AdminService.layer.pipe(Layer.provide(DBService.layer(tx)));
+export const AdminTx = (tx: Transaction) => AdminService.layer.pipe(Layer.fresh, Layer.provide(DBService.layer(tx)));
 
 // -------------------------------------------------------------------------------------------------
 // Search

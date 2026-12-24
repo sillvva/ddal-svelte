@@ -205,4 +205,5 @@ export class DMService extends Context.Service<DMService>()("DMService", {
 	static readonly layer = Layer.effect(this, this.make);
 }
 
-export const DMTx = (tx: Transaction) => DMService.layer.pipe(Layer.provide(DBService.layer(tx)));
+// The runtime's memoized DMService closes over the pool, not this transaction.
+export const DMTx = (tx: Transaction) => DMService.layer.pipe(Layer.fresh, Layer.provide(DBService.layer(tx)));

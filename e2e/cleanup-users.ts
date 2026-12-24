@@ -1,9 +1,9 @@
-import postgres from "postgres";
+import { sql } from "drizzle-orm";
+import { createTestDb } from "./db.ts";
 import { assertLocalE2E, loadLocalEnv } from "./env.ts";
 import { readState, resetState } from "./state.ts";
 import { deleteObjects, isAppImageKey, keyFromPublicUrl, listUserObjects } from "./storage.ts";
 
-const EMPTY_ID = "00000000-0000-7000-8000-000000000000";
 const R2_LIST_CONCURRENCY = 16;
 
 export interface CleanupResult {
@@ -25,24 +25,23 @@ async function mapConcurrent<T, R>(items: readonly T[], limit: number, fn: (item
 }
 
 export async function cleanupLeftoverE2EUsers(): Promise<CleanupResult> {
-	const databaseUrl = process.env.DATABASE_URL;
-	if (!databaseUrl) throw new Error("DATABASE_URL is not set. REMOTE_DB_URL is never used.");
-
-	const sql = postgres(databaseUrl, { prepare: false, max: 4 });
+	const db = createTestDb();
 	try {
 		const extraIds = readState().userIds;
-		const ids = extraIds.length ? extraIds : [EMPTY_ID];
-		const users = await sql<{ id: string }[]>`
-			select id
-			from "user"
-			where name like 'e2e-%'
-				or email like 'e2e-%@%'
-				or id in ${sql(ids)}
-		`;
+		const users = await db.execute<{ id: string }>(
+			sql`
+				select id
+				from "user"
+				where name like 'e2e-%'
+					or email like 'e2e-%@%'
+					or id = any(${sql.param(extraIds)}::uuid[])
+			`,
+			"objects"
+		);
 		const targets = [...new Set<string>([...users.map((user) => user.id), ...extraIds])];
 		if (!targets.length) return { users: 0, objects: 0 };
 
-		const keys = new Set<string>(await knownKeysForUsers(sql, targets));
+		const keys = new Set<string>(await knownKeysForUsers(db, targets));
 		const listed = await mapConcurrent(targets, R2_LIST_CONCURRENCY, async (userId) => {
 			try {
 				return await listUserObjects(userId);
@@ -61,18 +60,18 @@ export async function cleanupLeftoverE2EUsers(): Promise<CleanupResult> {
 
 		const userPrefixes = targets.map((id) => `users/${id}/%`);
 		const tempPrefixes = targets.map((id) => `tmp/users/${id}/%`);
-		await sql.begin(async (tx) => {
-			await tx`
+		await db.transaction(async (tx) => {
+			await tx.execute(sql`
 				delete from log
-				where "dungeonMasterId" in (select id from dungeonmaster where user_id in ${sql(targets)})
-					or "characterId" in (select id from character where "userId" in ${sql(targets)})
-			`;
-			await tx`
+				where "dungeonMasterId" in (select id from dungeonmaster where user_id in ${targets})
+					or "characterId" in (select id from character where "userId" in ${targets})
+			`);
+			await tx.execute(sql`
 				delete from pending_object_deletion
-				where object_key like any(${userPrefixes})
-					or object_key like any(${tempPrefixes})
-			`;
-			await tx`delete from "user" where id in ${sql(targets)}`;
+				where object_key like any(${sql.param(userPrefixes)}::text[])
+					or object_key like any(${sql.param(tempPrefixes)}::text[])
+			`);
+			await tx.execute(sql`delete from "user" where id in ${targets}`);
 		});
 
 		if (appKeys.length > 0) {
@@ -94,7 +93,7 @@ export async function cleanupLeftoverE2EUsers(): Promise<CleanupResult> {
 
 		return { users: users.length, objects };
 	} finally {
-		await sql.end();
+		await db.$client.end();
 	}
 }
 
@@ -108,11 +107,11 @@ export async function globalCleanup() {
 	resetState();
 }
 
-async function knownKeysForUsers(sql: postgres.Sql, userIds: string[]) {
+async function knownKeysForUsers(db: ReturnType<typeof createTestDb>, userIds: string[]) {
 	const [uploads, portraits, avatars] = await Promise.all([
-		sql<{ object_key: string }[]>`select object_key from image_upload where user_id in ${sql(userIds)}`,
-		sql<{ image_url: string }[]>`select image_url from character where "userId" in ${sql(userIds)}`,
-		sql<{ image: string | null }[]>`select image from "user" where id in ${sql(userIds)}`
+		db.execute<{ object_key: string }>(sql`select object_key from image_upload where user_id in ${userIds}`, "objects"),
+		db.execute<{ image_url: string }>(sql`select image_url from character where "userId" in ${userIds}`, "objects"),
+		db.execute<{ image: string | null }>(sql`select image from "user" where id in ${userIds}`, "objects")
 	]);
 	const keys = new Set<string>();
 	for (const row of uploads) {
@@ -135,47 +134,30 @@ function addUrl(keys: Set<string>, imageUrl: string) {
 }
 
 export async function assertUserGone(userId: string) {
-	const databaseUrl = process.env.DATABASE_URL;
-	if (!databaseUrl) throw new Error("DATABASE_URL is not set");
-	const sql = postgres(databaseUrl, { prepare: false, max: 1 });
+	const db = createTestDb(1);
 	try {
-		const [user] = await sql<{ count: number }[]>`select count(*)::int as count from "user" where id = ${userId}`;
-		const [uploads] = await sql<{ count: number }[]>`
-			select count(*)::int as count from image_upload where user_id = ${userId}
-		`;
-		const [characters] = await sql<{ count: number }[]>`
-			select count(*)::int as count from character where "userId" = ${userId}
-		`;
-		const [dms] = await sql<{ count: number }[]>`
-			select count(*)::int as count from dungeonmaster where user_id = ${userId}
-		`;
-		const [passkeys] = await sql<{ count: number }[]>`
-			select count(*)::int as count from passkey where "userId" = ${userId}
-		`;
-		const [sessions] = await sql<{ count: number }[]>`
-			select count(*)::int as count from session where "userId" = ${userId}
-		`;
-		const pending = await sql<{ count: number }[]>`
-			select count(*)::int as count
-			from pending_object_deletion
-			where object_key like ${`users/${userId}/%`}
-				or object_key like ${`tmp/users/${userId}/%`}
-		`;
-		const counts = {
-			user: user?.count ?? 0,
-			uploads: uploads?.count ?? 0,
-			characters: characters?.count ?? 0,
-			dms: dms?.count ?? 0,
-			passkeys: passkeys?.count ?? 0,
-			sessions: sessions?.count ?? 0,
-			pending: pending[0]?.count ?? 0
-		};
+		const [counts] = await db.execute<Record<string, number>>(
+			sql`
+				select
+					(select count(*)::int from "user" where id = ${userId}) as "user",
+					(select count(*)::int from image_upload where user_id = ${userId}) as uploads,
+					(select count(*)::int from character where "userId" = ${userId}) as characters,
+					(select count(*)::int from dungeonmaster where user_id = ${userId}) as dms,
+					(select count(*)::int from passkey where "userId" = ${userId}) as passkeys,
+					(select count(*)::int from session where "userId" = ${userId}) as sessions,
+					(select count(*)::int from pending_object_deletion
+						where object_key like ${`users/${userId}/%`}
+							or object_key like ${`tmp/users/${userId}/%`}) as pending
+			`,
+			"objects"
+		);
+		if (!counts) throw new Error("Could not verify account deletion");
 		const leftover = Object.entries(counts).filter(([, count]) => count > 0);
 		if (leftover.length) {
 			throw new Error(`Account deletion left rows behind: ${leftover.map(([name, count]) => `${name}=${count}`).join(", ")}`);
 		}
 	} finally {
-		await sql.end();
+		await db.$client.end();
 	}
 }
 
@@ -197,19 +179,20 @@ export async function userIdForSessionCookies(cookies: { name: string; value: st
 	}
 	if (!tokens.size) return null;
 
-	const databaseUrl = process.env.DATABASE_URL;
-	if (!databaseUrl) throw new Error("DATABASE_URL is not set");
-	const sql = postgres(databaseUrl, { prepare: false, max: 1 });
+	const db = createTestDb(1);
 	try {
-		const rows = await sql<{ id: string }[]>`
-			select u.id
-			from "user" u
-			join "session" s on s."userId" = u.id
-			where s."sessionToken" in ${sql([...tokens])}
-			limit 1
-		`;
+		const rows = await db.execute<{ id: string }>(
+			sql`
+				select u.id
+				from "user" u
+				join "session" s on s."userId" = u.id
+				where s."sessionToken" in ${[...tokens]}
+				limit 1
+			`,
+			"objects"
+		);
 		return rows[0]?.id ?? null;
 	} finally {
-		await sql.end();
+		await db.$client.end();
 	}
 }
